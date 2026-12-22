@@ -193,7 +193,7 @@ const HS_COT = [["ma_hs", "Mã học sinh"], ["ho_ten", "Họ và tên"], ["lop"
   ["sdt_phu_huynh", "SĐT phụ huynh"], ["ten_phu_huynh", "Tên phụ huynh"], ["ghi_chu", "Ghi chú"], ["trang_thai", "Trạng thái"]];
 function hsTaiXlsx() {
   if (window.xlsxMini) return Promise.resolve();
-  return new Promise((ok, loi) => { const s = document.createElement("script"); s.src = "xlsx_mini.js?v=2"; s.onload = ok; s.onerror = () => loi(new Error("Không tải được bộ đọc Excel.")); document.head.appendChild(s); });
+  return new Promise((ok, loi) => { const s = document.createElement("script"); s.src = "xlsx_mini.js?v=3"; s.onload = ok; s.onerror = () => loi(new Error("Không tải được bộ đọc Excel.")); document.head.appendChild(s); });
 }
 async function hsXuatExcel() {
   try {

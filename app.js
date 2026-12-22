@@ -235,7 +235,7 @@ async function route() {
         case "nhs": return moTH(() => tEditorTH(null, { id: p[2] === "new" ? null : +p[2], khoi: query.get("khoi"), unit: query.get("unit"), bo_sach: query.get("bo"), ten_unit: query.get("ten") }));
         case "de": return moDe(() => tDe(+p[2]));
         case "classes": return tClasses();
-        case "c": return p[3] === "print" ? tPrint(+p[2]) : p[3] === "tq" ? tTongQuan(+p[2], query) : tClass(+p[2]);
+        case "c": return p[3] === "print" ? tPrint(+p[2]) : p[3] === "tq" ? tTongQuan(+p[2], query) : p[3] === "bd" ? tBangDiem(+p[2], query) : tClass(+p[2]);
         case "hoc-phi": return tHocPhi(query);
         case "dang-ky": return tDangKy(query);
         case "sua-web": return moSuaWeb();
@@ -342,7 +342,7 @@ function moHocSinh(chay) {
   if (window.tHocSinh) return chay();
   app.innerHTML = tShell("hocsinh", spinner());
   const s = document.createElement("script");
-  s.src = "hoc_sinh.js?v=6";
+  s.src = "hoc_sinh.js?v=7";
   s.onload = () => chay();
   s.onerror = () => { app.querySelector("main").innerHTML = errBox("Không tải được trang. Kiểm tra mạng rồi thử lại."); };
   document.head.appendChild(s);
@@ -2538,7 +2538,7 @@ async function tClass(id) {
   if (!c) { app.querySelector("main").innerHTML = errBox("Không tìm thấy lớp."); return; }
   app.querySelector("main").innerHTML = `<a href="#/t/classes" class="small">‹ Lớp &amp; học sinh</a>
     <div class="row between" style="margin:8px 0"><h1 style="margin:0">Lớp ${esc(c.name)} <span class="muted" style="font-size:16px;font-weight:400">· ${list.length} học sinh</span></h1>
-      <div class="row"><a class="btn btn-sm btn-primary" href="#/t/c/${id}/tq">📋 Tổng quan lớp</a><a class="btn btn-sm" href="#/t/c/${id}/print">🖨 In phiếu tài khoản</a>
+      <div class="row"><a class="btn btn-sm btn-primary" href="#/t/c/${id}/tq">📋 Tổng quan lớp</a><a class="btn btn-sm btn-primary" href="#/t/c/${id}/bd">📊 Bảng điểm</a><a class="btn btn-sm" href="#/t/c/${id}/print">🖨 In phiếu tài khoản</a>
       <button class="btn btn-sm" data-act="rename">Đổi tên lớp</button>
       ${list.length ? "" : '<button class="btn btn-sm btn-danger" data-act="delclass">Xoá lớp</button>'}</div></div>
     <details class="box" ${list.length ? "" : "open"}><summary>➕ Nhập danh sách học sinh</summary>
@@ -2768,6 +2768,64 @@ async function tTongQuan(id, query) {
       : '<div class="empty">Lớp chưa có học sinh.</div>';
   };
   ACT["ch:thang"] = (el) => { if (el.value) { thang = el.value; ve(); } };
+  ve();
+}
+
+/* ---------------- Bang diem kieu Google Sheet (muc 31, 22/12/2026): moi em 1 hang, moi de giay 1 cot ---------------- */
+function taiXlsxMini() {
+  if (window.xlsxMini) return Promise.resolve();
+  return new Promise((ok, loi) => { const s = document.createElement("script"); s.src = "xlsx_mini.js?v=3"; s.onload = ok; s.onerror = () => loi(new Error("Không tải được bộ ghi Excel.")); document.head.appendChild(s); });
+}
+function ngayNgan(iso) { const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; }
+async function tBangDiem(id, query) {
+  app.innerHTML = tShell("classes", spinner());
+  ACT.retry = () => route();
+  let ov;
+  try { ov = await api("t_overview"); } catch (e) { app.querySelector("main").innerHTML = pageError(e); return; }
+  const c = ov.classes.find((x) => x.id === id) || { name: "" };
+  const main = app.querySelector("main");
+  const F = { tu: query.get("tu") || "", den: query.get("den") || "", ca_khoi: query.get("khoi") === "1" };
+  let d = null;
+  main.innerHTML = `<a href="#/t/c/${id}" class="small">‹ Lớp ${esc(c.name)}</a>
+    <h1 style="margin:8px 0">📊 Bảng điểm lớp ${esc(c.name)}</h1>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <label class="small">Từ <input class="input" type="date" data-ch="bdTu" value="${esc(F.tu)}" style="width:auto"></label>
+      <label class="small">đến <input class="input" type="date" data-ch="bdDen" value="${esc(F.den)}" style="width:auto"></label>
+      <label class="check small"><input type="checkbox" data-ch="bdKhoi" ${F.ca_khoi ? "checked" : ""}> Cả khối</label>
+      <button class="btn btn-sm" data-act="bdExcel">⬇ Tải Excel</button></div>
+    <div id="bd">${spinner()}</div>`;
+  const o = (x) => {
+    if (!x) return '<td class="faint">—</td>';
+    return `<td class="nowrap" title="${esc(fmtDT(x.luc))}"><span class="score ${scoreCls(x.d)}" style="font-size:15px">${fmtScore(x.d)}</span>${x.tong ? `<span class="faint small"> ${x.dung}/${x.tong}</span>` : ""}</td>`;
+  };
+  const ve = async () => {
+    const box = document.getElementById("bd");
+    box.innerHTML = spinner();
+    try { d = await api("t_bang_diem", { p: { class_id: id, tu: F.tu, den: F.den, ca_khoi: F.ca_khoi } }); } catch (e) { box.innerHTML = errBox(e); return; }
+    if (!d.rows.length) { box.innerHTML = '<div class="empty">Chưa có học sinh.</div>'; return; }
+    if (!d.de.length) { box.innerHTML = '<div class="empty">Chưa có bài kiểm tra giấy nào trong khoảng này.</div>'; return; }
+    box.innerHTML = `<div class="table-wrap"><table class="t bd"><thead><tr><th>Mã</th><th>Họ tên</th>${F.ca_khoi ? "<th>Lớp</th>" : ""}<th>TB</th>
+        ${d.de.map((x) => `<th class="wrap" style="min-width:90px" title="${esc(x.ten)} (${esc(x.ma_de)}) · ${x.so_hs} em · TB ${fmtScore(x.tb)}">${esc(x.ten.length > 28 ? x.ten.slice(0, 27) + "…" : x.ten)}<br><span class="faint small">${esc(x.ma_de)} · ${ngayNgan(x.ngay)}</span></th>`).join("")}</tr></thead><tbody>
+      ${d.rows.map((r) => `<tr><td>${esc(r.ma_hs)}</td><td class="wrap">${esc(r.ho_ten)}</td>${F.ca_khoi ? `<td>${esc(r.lop || "")}</td>` : ""}
+        <td>${r.tb === null ? '<span class="faint">—</span>' : `<b>${fmtScore(r.tb)}</b>`}</td>${d.de.map((x) => o(r.d[x.ma_de])).join("")}</tr>`).join("")}
+      </tbody></table></div><p class="small muted">${d.rows.length} học sinh · ${d.de.length} bài · điểm thang 10, số nhỏ là câu đúng/tổng. Mỗi đề lấy lần chấm mới nhất. Em nghỉ học không hiện.</p>`;
+  };
+  const doiLoc = () => { const q = new URLSearchParams(); if (F.tu) q.set("tu", F.tu); if (F.den) q.set("den", F.den); if (F.ca_khoi) q.set("khoi", "1");
+    history.replaceState(null, "", `#/t/c/${id}/bd` + (q.toString() ? "?" + q : "")); ve(); };
+  ACT["ch:bdTu"] = (el) => { F.tu = el.value; doiLoc(); };
+  ACT["ch:bdDen"] = (el) => { F.den = el.value; doiLoc(); };
+  ACT["ch:bdKhoi"] = (el) => { F.ca_khoi = el.checked; doiLoc(); };
+  ACT.bdExcel = async () => {
+    if (!d || !d.rows.length) return toast("Chưa có dữ liệu.");
+    try { await taiXlsxMini(); } catch (e) { return toast(e.message, 4000); }
+    const rows = [["Mã học sinh", "Họ và tên", "Lớp", "Điểm TB", ...d.de.flatMap((x) => [`${x.ten} (${x.ma_de}) ${ngayNgan(x.ngay)}`, "Đúng/tổng"])]];
+    for (const r of d.rows) rows.push([r.ma_hs, r.ho_ten, r.lop || "", r.tb === null ? "" : Number(r.tb),
+      ...d.de.flatMap((x) => { const v = r.d[x.ma_de]; return v ? [Number(v.d), v.tong ? `${v.dung}/${v.tong}` : ""] : ["", ""]; })]);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(xlsxMini.taoXlsx(rows, "Bảng điểm"));
+    a.download = `bang_diem_${(F.ca_khoi ? "khoi_" : "lop_") + c.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.xlsx`;
+    a.click();
+  };
   ve();
 }
 

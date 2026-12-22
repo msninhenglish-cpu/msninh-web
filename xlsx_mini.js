@@ -31,7 +31,7 @@
 
   // rows: mang cac mang (dong dau = tieu de). Tat ca o la chuoi (giu so 0 dau ma HS, SDT).
   function taoXlsx(rows, tenSheet) {
-    const dong = rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => (v === null || v === undefined || v === "") ? "" :
+    const dong = rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => (v === null || v === undefined || v === "") ? "" : (typeof v === "number" && isFinite(v) && i > 0) ? `<c r="${cot(j)}${i + 1}"><v>${v}</v></c>` :
       `<c r="${cot(j)}${i + 1}" t="inlineStr"${i === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join("")}</row>`).join("");
     const rong = (rows[0] || []).map((_, j) => Math.min(40, Math.max(8, ...rows.map((r) => String(r[j] ?? "").length + 2))));
     const f = (ten, s) => ({ ten, du_lieu: enc.encode(s) });
