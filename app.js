@@ -2714,7 +2714,7 @@ async function tHocPhi(query) {
           <td class="small" id="nd${r.user_id}">${r.ngay_dong ? ngayVN(r.ngay_dong) : ""}</td>
           <td class="small">${r.no_truoc ? `<b style="color:var(--bad)">${tien(r.no_truoc)}</b><br><span class="muted">tháng ${esc(r.thang_no)}</span>` : ""}</td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty">${st.chua ? "🎉 Tất cả đã đóng học phí." : "Không có học sinh."}</div>`}
-      <p class="small muted">Gõ số buổi vào ô rồi bấm ra ngoài là lưu ngay (thành tiền = số buổi × đơn giá). Ô để trống = lấy theo điểm danh nếu có. «Nợ tháng trước» = các tháng trước chưa tích «Đã đóng»; phần mềm xuất phiếu tự cộng vào phiếu.</p>
+      <p class="small muted">Gõ số buổi vào ô rồi bấm ra ngoài là lưu ngay (thành tiền = số buổi × đơn giá). Ô để trống = chưa tính tháng đó (chưa dùng điểm danh webcam). «Nợ tháng trước» = các tháng trước chưa tích «Đã đóng»; phần mềm xuất phiếu tự cộng vào phiếu.</p>
       <p class="small muted">Số buổi theo điểm danh = số ngày có mặt trong tháng (đối soát ở mục <a href="#/t/buoi-hoc?thang=${esc(st.thang)}${st.cls ? "&lop=" + esc(st.cls) : ""}">📅 Buổi học</a>). Đơn giá theo khối đặt ở mục Buổi học; bấm vào đơn giá một em để đặt giá riêng (✱). Tích ô «Đã đóng» là lưu ngay.</p>`;
   };
   ACT["ch:thang"] = (el) => { if (el.value) { st.thang = el.value; ve(); } };
