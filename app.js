@@ -2702,17 +2702,20 @@ async function tHocPhi(query) {
         <div class="tile"><b>${t.so_da_dong}/${t.co_hoc_phi}</b><span>em đã đóng (có học phí)</span></div>
         <div class="tile"><b>${tien(t.phai_thu)}</b><span>phải thu</span></div>
         <div class="tile"><b style="color:var(--ok)">${tien(t.da_thu)}</b><span>đã thu</span></div>
-        <div class="tile"><b style="color:var(--bad)">${tien(t.phai_thu - t.da_thu)}</b><span>còn lại</span></div></div>
-      ${d.rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Đã đóng</th><th>Mã</th><th>Họ tên</th><th>Lớp</th><th>Số buổi</th><th>Đơn giá</th><th>Thành tiền</th><th>Ngày đóng</th></tr></thead><tbody>
+        <div class="tile"><b style="color:var(--bad)">${tien(t.phai_thu - t.da_thu)}</b><span>còn lại</span></div>
+        ${t.so_no_truoc ? `<div class="tile"><b style="color:var(--bad)">${tien(t.no_truoc)}</b><span>${t.so_no_truoc} em còn nợ tháng trước</span></div>` : ""}</div>
+      ${d.rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Đã đóng</th><th>Mã</th><th>Họ tên</th><th>Lớp</th><th>Số buổi</th><th>Đơn giá</th><th>Thành tiền</th><th>Ngày đóng</th><th>Nợ tháng trước</th></tr></thead><tbody>
         ${d.rows.map((r) => `<tr class="${r.da_dong ? "row-ok" : ""}">
           <td><label class="tick"><input type="checkbox" data-ch="dong" data-u="${r.user_id}" ${r.da_dong ? "checked" : ""} aria-label="Đã đóng học phí ${esc(r.ho_ten)}"><span></span></label></td>
           <td>${esc(r.ma_hs)}</td><td class="wrap">${esc(r.ho_ten)}</td><td>${esc(r.lop || "")}</td>
-          <td>${r.so_buoi ?? '<span class="faint">—</span>'}${r.so_buoi_nguon === "may_gui" ? ' <span class="faint small" title="Tháng này chưa có điểm danh, dùng số buổi máy gửi">(máy gửi)</span>' : ""}</td>
+          <td style="white-space:nowrap"><input class="input" type="number" min="0" max="99" inputmode="numeric" style="width:64px;padding:4px 6px" data-ch="buoi" data-u="${r.user_id}" value="${r.so_buoi ?? ""}" aria-label="Số buổi ${esc(r.ho_ten)}" title="${r.so_buoi_nguon === "tay" ? "Cô đã gõ tay. Xoá trống để quay về số buổi theo điểm danh" : r.so_buoi_nguon === "diem_danh" ? "Tự tính từ điểm danh. Gõ số khác để sửa" : "Gõ số buổi tháng này"}">${r.so_buoi_nguon === "diem_danh" ? ' <span class="faint small">(điểm danh)</span>' : r.so_buoi_nguon === "may_gui" ? ' <span class="faint small">(máy gửi)</span>' : ""}</td>
           <td><button class="btn btn-sm btn-ghost" data-act="hpGia" data-u="${r.user_id}" data-n="${esc(r.ho_ten)}" data-g="${r.don_gia_rieng ? r.don_gia : ""}" title="Sửa đơn giá riêng em này">${r.don_gia === null ? "—" : tien(r.don_gia)}${r.don_gia_rieng ? " ✱" : ""}</button></td>
-          <td><b>${r.thanh_tien === null ? '<span class="faint">—</span>' : tien(r.thanh_tien)}</b></td>
-          <td class="small" id="nd${r.user_id}">${r.ngay_dong ? ngayVN(r.ngay_dong) : ""}</td></tr>`).join("")}
+          <td><b id="tt${r.user_id}">${r.thanh_tien === null ? '<span class="faint">—</span>' : tien(r.thanh_tien)}</b></td>
+          <td class="small" id="nd${r.user_id}">${r.ngay_dong ? ngayVN(r.ngay_dong) : ""}</td>
+          <td class="small">${r.no_truoc ? `<b style="color:var(--bad)">${tien(r.no_truoc)}</b><br><span class="muted">tháng ${esc(r.thang_no)}</span>` : ""}</td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty">${st.chua ? "🎉 Tất cả đã đóng học phí." : "Không có học sinh."}</div>`}
-      <p class="small muted">Số buổi = số ngày có mặt trong tháng, tự tính từ điểm danh (đối soát ở mục <a href="#/t/buoi-hoc?thang=${esc(st.thang)}${st.cls ? "&lop=" + esc(st.cls) : ""}">📅 Buổi học</a>). Đơn giá theo khối đặt ở mục Buổi học; bấm vào đơn giá một em để đặt giá riêng (✱). Tích ô «Đã đóng» là lưu ngay.</p>`;
+      <p class="small muted">Gõ số buổi vào ô rồi bấm ra ngoài là lưu ngay (thành tiền = số buổi × đơn giá). Ô để trống = lấy theo điểm danh nếu có. «Nợ tháng trước» = các tháng trước chưa tích «Đã đóng»; phần mềm xuất phiếu tự cộng vào phiếu.</p>
+      <p class="small muted">Số buổi theo điểm danh = số ngày có mặt trong tháng (đối soát ở mục <a href="#/t/buoi-hoc?thang=${esc(st.thang)}${st.cls ? "&lop=" + esc(st.cls) : ""}">📅 Buổi học</a>). Đơn giá theo khối đặt ở mục Buổi học; bấm vào đơn giá một em để đặt giá riêng (✱). Tích ô «Đã đóng» là lưu ngay.</p>`;
   };
   ACT["ch:thang"] = (el) => { if (el.value) { st.thang = el.value; ve(); } };
   ACT["ch:lop"] = (el) => { st.cls = el.value; ve(); };
@@ -2726,6 +2729,20 @@ async function tHocPhi(query) {
       try { await api("t_dat_don_gia_hs", { p_user_id: Number(b.dataset.u), p_thang: st.thang, p_don_gia: so === "" ? null : Number(so) }); toast("Đã lưu đơn giá"); ve(); }
       catch (e) { toast(e.message, 4500); }
     });
+  };
+  ACT["ch:buoi"] = async (el) => {
+    const v = el.value.trim();
+    if (v !== "" && !/^\d{1,2}$/.test(v)) { toast("Số buổi phải là số từ 0 đến 99", 3500); return; }
+    el.disabled = true;
+    try {
+      const r = await api("t_dat_so_buoi", { p: { thang: st.thang, rows: [{ user_id: Number(el.dataset.u), so_buoi: v === "" ? null : Number(v) }] } });
+      const x = r.rows[0];
+      const tt = document.getElementById("tt" + el.dataset.u);
+      if (tt) tt.innerHTML = x.thanh_tien === null ? '<span class="faint">—</span>' : tien(x.thanh_tien);
+      el.value = x.so_buoi ?? "";
+      toast(x.thanh_tien === null && x.so_buoi ? "Đã lưu số buổi — chưa có đơn giá khối, đặt ở mục Buổi học" : "Đã lưu số buổi", 3500);
+    } catch (e) { toast(e.message, 4500); }
+    finally { el.disabled = false; }
   };
   ACT["ch:dong"] = async (el) => {
     const want = el.checked;
