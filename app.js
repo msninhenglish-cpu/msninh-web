@@ -2829,7 +2829,7 @@ async function tBangDiem(id, query) {
         ${d.de.map((x) => `<th class="wrap" style="min-width:90px" title="${esc(x.ten)} (${esc(x.ma_de)}) · ${x.so_hs} em · TB ${fmtScore(x.tb)}">${esc(x.ten.length > 28 ? x.ten.slice(0, 27) + "…" : x.ten)}<br><span class="faint small">${/^ON\d+$/.test(x.ma_de) ? "🌐 online" : esc(x.ma_de)} · ${ngayNgan(x.ngay)}</span></th>`).join("")}</tr></thead><tbody>
       ${d.rows.map((r) => `<tr><td>${esc(r.ma_hs)}</td><td class="wrap">${esc(r.ho_ten)}</td>${F.ca_khoi ? `<td>${esc(r.lop || "")}</td>` : ""}
         <td>${r.tb === null ? '<span class="faint">—</span>' : `<b>${fmtScore(r.tb)}</b>`}</td>${d.de.map((x) => o(r.d[x.ma_de])).join("")}</tr>`).join("")}
-      </tbody></table></div><p class="small muted">${d.rows.length} học sinh · ${d.de.length} bài · điểm thang 10, số nhỏ là câu đúng/tổng. Mỗi đề lấy lần chấm mới nhất${F.online ? " (bài online: lần nộp mới nhất, không tính chế độ ôn luyện)" : ""}. Em nghỉ học không hiện.</p>`;
+      </tbody></table></div><p class="small muted">${d.rows.length} học sinh · ${d.de.length} bài · điểm thang 10, số nhỏ là câu đúng/tổng. Mỗi đề lấy lần chấm mới nhất${F.online ? " (bài online: kiểm tra lấy lần nộp đầu, bài tập về nhà lấy điểm cao nhất)" : ""}. Em nghỉ học không hiện.</p>`;
   };
   const doiLoc = () => { const q = new URLSearchParams(); if (F.tu) q.set("tu", F.tu); if (F.den) q.set("den", F.den); if (F.ca_khoi) q.set("khoi", "1"); if (F.online) q.set("on", "1");
     history.replaceState(null, "", `#/t/c/${id}/bd` + (q.toString() ? "?" + q : "")); ve(); };
