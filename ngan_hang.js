@@ -4,9 +4,23 @@
 "use strict";
 
 const NH_KN = [["nghe", "🎧 Nghe"], ["noi", "🗣 Nói"], ["doc", "📖 Đọc"], ["viet", "✏️ Viết"], ["khac", "🔤 Khác"]];
-const NH_DANG = { hinh: "Nhìn hình", dien: "Điền đoạn văn", nghe: "Nghe chọn", chon: "Chọn", nghe_chu: "Nghe – chữ cái", dung_sai: "Đúng / Sai", ghep: "Nối câu – tranh", dien_chu: "Điền chữ cái", go_tu: "Gõ cả từ", sap_xep: "Sắp xếp câu" };
-// Muc do «Tao bai nhanh» (muc 29): mac dinh De = nhu truoc khi co cau Kho
-const NH_MUC_DO = [["de", "😊 Dễ"], ["kho", "💪 Khó"], ["tron", "🔀 Trộn"]];
+const NH_DANG = { hinh: "Nhìn hình", dien: "Điền đoạn văn", nghe: "Nghe chọn", chon: "Chọn", nghe_chu: "Nghe – chữ cái", dung_sai: "Đúng / Sai", ghep: "Nối câu – tranh", dien_chu: "Điền chữ cái", go_tu: "Gõ cả từ", sap_xep: "Sắp xếp câu",
+  c_phat_am: "Phát âm", c_trong_am: "Trọng âm", c_ngu_phap: "Ngữ pháp", c_tu_vung: "Từ vựng", c_dong_nghia: "Đồng nghĩa", c_trai_nghia: "Trái nghĩa", c_giao_tiep: "Giao tiếp",
+  c_tim_loi: "Tìm lỗi sai", c_doc_dien: "Đọc điền từ", c_doc_hieu: "Đọc hiểu", c_viet_lai: "Viết lại câu" };
+// Muc 33: ra de theo DANG. [ma, ten, dang goc lam nguon] (giong _nh_nguon trong schema)
+const NH_RA_TH = [["hinh", "🖼 Nhìn hình chọn từ", ["hinh"]], ["nghe", "🎧 Nghe chọn tranh", ["nghe"]], ["nghe_chu", "🔤 Nghe – chữ cái đầu", ["nghe_chu"]],
+  ["dung_sai", "✅ Đúng / Sai", ["dung_sai"]], ["ghep", "🔗 Nối câu – tranh", ["ghep"]], ["dien_chu", "✏️ Điền chữ cái", ["dien_chu"]],
+  ["go_tu", "⌨️ Nhìn tranh gõ từ", ["hinh", "dien_chu", "go_tu"]], ["nghe_go", "🎧 Nghe – gõ từ", ["nghe_chu"]], ["dien", "📄 Điền đoạn văn", ["dien"]],
+  ["chon", "💬 Đọc – chọn câu trả lời", ["chon"]], ["sap_xep", "🧩 Sắp xếp câu", ["nghe", "dung_sai", "chon", "sap_xep"]], ["noi", "🗣 Bài nói (quay video)", ["noi"]]];
+const NH_RA_C2 = [["c_phat_am", "🔊 Phát âm"], ["c_trong_am", "🎵 Trọng âm"], ["c_ngu_phap", "📘 Ngữ pháp"], ["c_tu_vung", "🔤 Từ vựng"], ["c_dong_nghia", "🟰 Đồng nghĩa"],
+  ["c_trai_nghia", "↔️ Trái nghĩa"], ["c_giao_tiep", "💬 Giao tiếp"], ["c_tim_loi", "🔍 Tìm lỗi sai"], ["c_doc_dien", "📄 Đọc điền từ"], ["c_doc_hieu", "📖 Đọc hiểu"],
+  ["c_viet_lai", "✍️ Viết lại câu"], ["c_sap_xep", "🧩 Sắp xếp câu", ["c_viet_lai", "c_giao_tiep"]]].map(([k, t, n]) => [k, t, n || [k]]);
+const nhRa = (khoi) => (khoi >= 6 ? NH_RA_C2 : NH_RA_TH);
+const NH_MUC_DO = [["de", "😊 Dễ"], ["kho", "💪 Khó"], ["cuc_kho", "🔥 Cực khó"], ["tron", "🔀 Trộn"]];
+const nhMoTa = (md, khoi) => khoi >= 6
+  ? { de: "3 lựa chọn (bớt 1 đáp án sai)", kho: "4 lựa chọn như đề thật", cuc_kho: "tự gõ đáp án vào chỗ trống (có chữ đầu), viết lại câu / giao tiếp thành sắp xếp câu", tron: "mỗi câu một mức, ngẫu nhiên" }[md]
+  : { de: "như sách: 3 lựa chọn, điền 1 chữ cái, gõ từ có gợi ý nửa số chữ, câu sắp xếp ngắn", kho: "4 lựa chọn, thiếu 2 chữ cái, gõ từ chỉ có chữ đầu, câu sắp xếp 5–6 từ",
+      cuc_kho: "tự gõ cả từ không gợi ý, chọn đúng chính tả, nghe – gõ từ, điền đoạn văn bằng cách gõ, câu sắp xếp dài", tron: "mỗi câu một mức, ngẫu nhiên" }[md];
 const NH_MUC = { nhan_biet: "Nhận biết", thong_hieu: "Thông hiểu", van_dung: "Vận dụng" };
 const NH_NGUON = { sach: "📗 Sách", ai: "🤖 AI", co: "👩‍🏫 Cô" };
 // Mac dinh «Tao bai nhanh» (~10 phut lop 2; uu tien nghe > noi > doc > viet). Noi = so bai noi (phan noi rieng, muc 22): lop 1-5 mac dinh 1
@@ -37,37 +51,41 @@ async function tNganHang(query) {
   let khoi = Number(query.get("khoi")) || dsKhoi[0] || 2;
   const unitXem = query.get("unit"), boXem = query.get("bo") || "";
   const chon = new Set();
-  let so = nhMacDinh(khoi), mucDo = "de";
+  const soDang = {}; let mucDo = "de";
   thGanNut();
 
   const units = () => cay.filter((x) => x.khoi === khoi);
-  const coSan = (kn) => units().filter((u) => chon.has(nhKhoaUnit(u)))
-    .reduce((n, u) => n + (mucDo === "tron" ? u.theo_ky_nang[kn] || 0 : mucDo === "kho" ? (u.theo_ky_nang_kho || {})[kn] || 0 : (u.theo_ky_nang[kn] || 0) - ((u.theo_ky_nang_kho || {})[kn] || 0)), 0);
+  // So muc dung lam nguon cho 1 dang ra de (cac Unit da tick)
+  const coDang = (nguon) => units().filter((u) => chon.has(nhKhoaUnit(u))).reduce((n, u) => n + nguon.reduce((m, g) => m + ((u.theo_nguon || {})[g] || 0), 0), 0);
   const veTao = () => {
     const el = document.getElementById("taoNhanh"); if (!el) return;
     const ds = units().filter((u) => chon.has(nhKhoaUnit(u)));
-    el.innerHTML = `<h2 style="margin-bottom:4px">⚡ Tạo bài nhanh</h2>
-      <p class="small muted" style="margin-top:0">Tick các Unit ở trên, chọn số câu mỗi kỹ năng → web rút ngẫu nhiên → mở trình soạn để cô xem thử / sửa → «Lưu &amp; giao bài». Cả lớp làm cùng đề, thứ tự câu và đáp án tự xáo. Một bài nối câu – tranh tính là 1 câu. Câu «không còn trong sách» không được rút.</p>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><b class="small">Mức độ:</b>${NH_MUC_DO.map(([k, t]) => `<button type="button" class="btn btn-sm ${mucDo === k ? "btn-primary" : ""}" data-act="nhMucDo" data-k="${k}" aria-pressed="${mucDo === k}">${t}</button>`).join("")}
-        <span class="small muted">${mucDo === "de" ? "câu cơ bản (như trước nay)" : mucDo === "kho" ? "chỉ câu nâng cao: gõ cả từ, sắp xếp câu, ngữ pháp…" : "cả câu dễ và câu khó"}</span></div>
+    const dang = nhRa(khoi).map(([k, ten, ng]) => ({ k, ten, co: coDang(ng) })).filter((x) => !ds.length || x.co > 0);
+    const tong = Object.values(soDang).reduce((a, b) => a + b, 0);
+    el.innerHTML = `<h2 style="margin-bottom:4px">⚡ Ra đề theo dạng</h2>
+      <p class="small muted" style="margin-top:0">① Tick các Unit ở trên → ② gõ số câu cho các dạng muốn có → ③ chọn mức độ → «⚡ Ra đề». Web rút câu trong kho, làm khó lên theo mức đã chọn, mở trình soạn để cô xem thử rồi «Lưu &amp; giao bài». Câu khó hơn được web tự biến đổi từ câu trong kho (không tốn tiền AI).</p>
       <div class="small" style="margin-bottom:8px">Đã chọn: ${ds.length ? ds.map((u) => `<b>Unit ${esc(u.unit)}</b>`).join(", ") : '<span class="muted">chưa chọn Unit nào</span>'}</div>
-      <div class="row" style="gap:10px;flex-wrap:wrap">${NH_KN.map(([kn, ten]) => `<label class="small">${ten}${kn === "noi" ? " <span class=\"muted\">(bài)</span>" : ""} <input class="input" type="number" min="0" max="${kn === "noi" ? 10 : 30}" data-in="nhSo" data-kn="${kn}" value="${so[kn] || 0}" style="width:70px"> <span class="muted">(có ${coSan(kn)})</span></label>`).join("")}</div>
-      ${coSan("noi") ? '<p class="small muted" style="margin:6px 0 0">🗣 Bài nói: học sinh quay video sau phần trắc nghiệm, cô chấm sao; không tính vào điểm tự chấm. Web rút xen kẽ các dạng (đối đáp, chant, từ…).</p>' : ""}
+      <div class="nh-dang">${dang.map((x) => `<label class="nh-dang-o ${soDang[x.k] ? "chon" : ""}"><span class="grow">${x.ten}${ds.length ? ` <span class="muted small">(${x.co})</span>` : ""}</span>
+        <input class="input" type="number" min="0" max="${x.k === "noi" ? 10 : 40}" inputmode="numeric" data-in="nhDang" data-k="${x.k}" value="${soDang[x.k] || ""}" placeholder="0" aria-label="Số câu ${esc(x.ten)}"></label>`).join("")}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0 4px"><b class="small">Mức độ:</b>${NH_MUC_DO.map(([k, t]) => `<button type="button" class="btn btn-sm ${mucDo === k ? "btn-primary" : ""}" data-act="nhMucDo" data-k="${k}" aria-pressed="${mucDo === k}">${t}</button>`).join("")}</div>
+      <p class="small muted" style="margin:0 0 8px">${nhMoTa(mucDo, khoi)}</p>
       <div class="field" style="margin-top:8px"><label class="f">Tên bài <span class="faint">(bỏ trống = «Ôn Unit … – Khối ${khoi}»)</span></label><input class="input" id="nhTen"></div>
-      <button type="button" class="btn btn-gold btn-lg btn-block" data-act="nhTao" ${ds.length ? "" : "disabled"}>⚡ Tạo bài</button>`;
+      <button type="button" class="btn btn-gold btn-lg btn-block" data-act="nhTao" ${ds.length ? "" : "disabled"}>⚡ Ra đề${tong ? ` (${tong} câu)` : ""}</button>`;
   };
   const ve = async () => {
     const ds = units();
     app.querySelector("main").innerHTML = `<a href="#/t/quizzes" class="small">‹ Kho đề</a>
       <div class="row between" style="margin-top:8px"><h1 style="margin:0">📚 Kho câu hỏi</h1><button type="button" class="btn" data-act="nhUnitMoi">+ Thêm Unit / câu của cô</button></div>
-      <p class="small muted">Câu hỏi soạn sẵn theo Khối → Unit (phần mềm Chấm điểm đẩy lên từ sách; cô thêm câu của mình). Dùng «⚡ Tạo bài nhanh» để có bài ngay; chỉ cần soạn đề tay (🧒 + Đề tiểu học) khi có nhu cầu riêng.</p>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0">${(dsKhoi.length ? dsKhoi : [khoi]).map((k) => `<button type="button" class="btn btn-sm ${k === khoi ? "btn-primary" : ""}" data-act="nhKhoi" data-k="${k}">Khối ${k}</button>`).join("")}</div>
+      <p class="small muted">Câu hỏi soạn sẵn theo Khối → Unit (lớp 2–5 từ sách, lớp 6–9 từ đề cô đã đăng; cô thêm câu của mình). Chọn khối → tick Unit → «⚡ Ra đề theo dạng» là có bài ngay.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0">${[...new Set(dsKhoi.concat([2, 3, 4, 5, 6, 7, 8, 9]))].sort((a, b) => a - b).map((k) => `<button type="button" class="btn btn-sm ${k === khoi ? "btn-primary" : ""}" data-act="nhKhoi" data-k="${k}">Khối ${k}</button>`).join("")}</div>
       ${ds.length ? ds.map((u) => `<div class="card row between" style="gap:10px">
         <label class="check" style="min-height:0"><input type="checkbox" data-ch="nhChon" data-u="${esc(nhKhoaUnit(u))}" ${chon.has(nhKhoaUnit(u)) ? "checked" : ""} aria-label="Chọn Unit ${esc(u.unit)} để tạo bài"></label>
         <div class="grow"><b>Unit ${esc(u.unit)}${u.ten_unit ? " – " + esc(u.ten_unit) : ""}</b>
-          <div class="small muted">${u.bo_sach ? esc(u.bo_sach) + " · " : ""}${u.so_muc} mục (${u.so_cau} câu)${u.so_an ? ` · đã ẩn ${u.so_an}` : ""}${u.so_het_sach ? ` · 📕 ${u.so_het_sach} không còn trong sách` : ""}${u.so_kho ? ` · 💪 ${u.so_kho} khó` : ""} · ${NH_KN.filter(([kn]) => u.theo_ky_nang[kn]).map(([kn, ten]) => `${ten} ${u.theo_ky_nang[kn]}`).join(" · ")}</div></div>
+          <div class="small muted">${u.bo_sach ? esc(u.bo_sach) + " · " : ""}${u.so_muc} mục (${u.so_cau} câu)${u.so_an ? ` · đã ẩn ${u.so_an}` : ""}${u.so_het_sach ? ` · 📕 ${u.so_het_sach} không còn trong sách` : ""}${u.so_kho ? ` · 💪 ${u.so_kho} khó` : ""} · ${Object.entries(u.theo_nguon || {}).map(([g, n]) => `${esc(NH_DANG[g] || (g === "noi" ? "Bài nói" : g))} ${n}`).join(" · ")}</div></div>
         <div class="row"><a class="btn btn-sm" href="${nhLink(khoi, u)}">Xem câu</a><a class="btn btn-sm" href="${nhLinkThem(khoi, u)}">+ Thêm câu</a></div></div>`).join("")
-        : `<div class="empty">Khối ${khoi} chưa có câu nào trong kho. Phần mềm Chấm điểm sẽ đẩy ngân hàng câu hỏi lên; cô cũng có thể bấm «+ Thêm Unit / câu của cô».</div>`}
+        : `<div class="empty">Khối ${khoi} chưa có câu nào trong kho.${khoi >= 6 ? "" : " Phần mềm Chấm điểm sẽ đẩy ngân hàng câu hỏi lên; cô cũng có thể bấm «+ Thêm Unit / câu của cô»."}</div>`}
+      ${khoi >= 6 ? `<div class="card"><b>📥 Lấy câu từ các đề khối 6–9 đã có trên web</b><p class="small muted" style="margin:4px 0 8px">Web đọc các đề cô đã đăng (đề kiểm tra Unit, học kỳ, bài đọc), tự xếp vào Unit + dạng (phát âm, ngữ pháp, đồng nghĩa, tìm lỗi, đọc hiểu, viết lại câu…). Câu nghe chưa có file và câu đọc thiếu đoạn văn được bỏ qua. Bấm lại sau khi đăng đề mới: câu đã có không bị nhân đôi, câu cô đã sửa được giữ.</p>
+        <button type="button" class="btn btn-primary" data-act="nhNapDe">📥 Lấy câu từ đề đã có</button></div>` : ""}
       ${ds.length ? '<div class="card" id="taoNhanh"></div>' : ""}
       <div id="nhUnit"></div>`;
     veTao();
@@ -96,14 +114,28 @@ async function tNganHang(query) {
   ACT.nhKhoi = (b) => { go("#/t/nh?khoi=" + b.dataset.k); };
   ACT["ch:nhChon"] = (el) => { if (el.checked) chon.add(el.dataset.u); else chon.delete(el.dataset.u); veTao(); };
   ACT.nhMucDo = (b) => { mucDo = b.dataset.k; veTao(); };
-  ACT["in:nhSo"] = (el) => { so[el.dataset.kn] = Math.max(0, Math.min(el.dataset.kn === "noi" ? 10 : 30, Number(el.value) || 0)); };
+  ACT["in:nhDang"] = (el) => {
+    const n = Math.max(0, Math.min(el.dataset.k === "noi" ? 10 : 40, Number(el.value) || 0));
+    if (n) soDang[el.dataset.k] = n; else delete soDang[el.dataset.k];
+    el.closest(".nh-dang-o").classList.toggle("chon", !!n);
+    const nut = document.querySelector('[data-act="nhTao"]'), tong = Object.values(soDang).reduce((a, b) => a + b, 0);
+    if (nut) nut.textContent = "⚡ Ra đề" + (tong ? ` (${tong} câu)` : "");
+  };
+  ACT.nhNapDe = (b) => busy(b, async () => {
+    try {
+      const r = await api("t_kho_nap_de", { p_quiz: null });
+      toast(r.them ? `Đã thêm ${r.them} câu từ ${r.so_de} đề vào kho (${Object.entries(r.theo_dang).map(([k, n]) => `${NH_DANG[k] || k} ${n}`).join(", ")}).${r.bo ? ` Bỏ qua ${r.bo} câu nghe / thiếu đoạn văn.` : ""}` : `Không có câu mới (${r.co_roi} câu đã có trong kho).`, 9000);
+      cay = await api("t_ngan_hang_cay"); await ve();
+    } catch (e) { toast(e.message, 5000); }
+  });
   ACT.nhTao = (b) => busy(b, async () => {
     const ds = units().filter((u) => chon.has(nhKhoaUnit(u)));
     const bo = [...new Set(ds.map((u) => u.bo_sach))];
+    if (!Object.keys(soDang).length) { toast("Cô gõ số câu cho ít nhất 1 dạng nhé."); return; }
     try {
-      const r = await api("t_tao_bai_nhanh", { p: { khoi, units: ds.map((u) => u.unit), bo_sach: bo.length === 1 ? bo[0] : null, so: coSan("noi") ? so : Object.assign({}, so, { noi: 0 }), muc_do: mucDo, ten: document.getElementById("nhTen").value } });
-      if (r.thieu && r.thieu.length) toast("Kho chưa đủ câu: " + r.thieu.map((t) => `${(NH_KN.find(([k]) => k === t.ky_nang) || ["", t.ky_nang])[1]} có ${t.co}/${t.can}`).join(", ") + ". Web lấy hết số có.", 6000);
-      else if (r.lap_tu && r.lap_tu.length) toast(`Đã tạo bài ${r.so_cau} câu. Các Unit này chỉ có ${r.so_tu} từ nên ${r.lap_tu.map((x) => `«${x.tu}»`).join(", ")} xuất hiện ${r.lap_tu[0].lan} lần. Muốn đa dạng hơn: chọn thêm Unit hoặc bớt số câu.`, 8000);
+      const r = await api("t_tao_bai_dang", { p: { khoi, units: ds.map((u) => u.unit), bo_sach: bo.length === 1 ? bo[0] : null, dang: soDang, muc_do: mucDo, ten: document.getElementById("nhTen").value } });
+      const ten = (k) => (nhRa(khoi).find((x) => x[0] === k) || [k, k])[1];
+      if (r.thieu && r.thieu.length) toast(`Đã tạo bài ${r.so_cau} câu. Kho chưa đủ: ` + r.thieu.map((t) => `${ten(t.dang)} có ${t.co}/${t.can}`).join(", ") + ". Muốn đủ: chọn thêm Unit.", 8000);
       else toast(`Đã tạo bài ${r.so_cau} câu${r.so_noi ? ` + ${r.so_noi} bài nói` : ""}. Cô xem thử rồi «Lưu & giao bài».`, 4000);
       go("#/t/qth/" + r.quiz_id);
     } catch (e) { toast(e.message, 5000); }

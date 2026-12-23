@@ -856,3 +856,8 @@ mark.cho-dang { background: #ffe066; color: inherit; padding: 1px 4px; border-ra
 }
 /* Zalo / trinh duyet trong app: dai vang moi mo bang Chrome / Safari khi bai co phan nghe */
 .zalo-dai { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+/* Muc 33: ra de theo dang (Kho cau hoi) */
+.nh-dang { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.nh-dang-o { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 8px 6px 12px; background: #fff; cursor: pointer; font-size: 14.5px; }
+.nh-dang-o.chon { border-color: var(--pri); background: var(--pri-t2); }
+.nh-dang-o .input { width: 64px; padding: 6px 8px; text-align: center; }

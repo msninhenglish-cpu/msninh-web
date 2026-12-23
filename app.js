@@ -711,6 +711,9 @@ async function sStart(aid) {
 /* ---------------- bai tieu hoc (28/10/2026): anh de, anh lua chon, doan van chung, nut 🔊 doc de ---------------- */
 function urlAnh(dd) { return String(CFG.SUPABASE_URL).replace(/\/$/, "") + "/storage/v1/object/public/anh_de/" + String(dd).split("/").map(encodeURIComponent).join("/"); }
 function laTieuHoc(qs) { return (qs || []).some((q) => q && q.loai); }
+// Muc 33: cau khoi 6-9 (dang c_...) lam kieu THCS (khong sao / chang) du co cau go_tu / sap_xep
+const laC2 = (qs) => (qs || []).some((q) => q && String(q.dang || "").startsWith("c_"));
+const laTH = (qs) => (qs || []).some((q) => q && q.loai && !String(q.dang || "").startsWith("c_"));
 // Doan van dung chung (cho dang lam to vang) + anh de. Cau thuong khong co 2 truong nay -> chuoi rong
 function thTruoc(q) {
   return (q.doan_van ? `<div class="doan-van">${fmtDe(q.doan_van, q.stt)}</div>` : "")
@@ -958,7 +961,7 @@ function moNH(chay) {
   if (window.tNganHang) return chay();
   app.innerHTML = tShell("quizzes", spinner());
   const s = document.createElement("script");
-  s.src = "ngan_hang.js?v=5";
+  s.src = "ngan_hang.js?v=6";
   s.onload = () => chay();
   s.onerror = () => { const m = app.querySelector("main"); if (m) m.innerHTML = errBox("Không tải được trang. Kiểm tra mạng rồi thử lại."); };
   document.head.appendChild(s);
@@ -1104,7 +1107,7 @@ async function sQuiz(aid) {
     idx: Math.min((local && local.idx) || 0, d.questions.length - 1 + (noi ? noi.ds.length : 0)), noi,
     deadline: d.deadline_at ? Date.parse(d.deadline_at) : null,
     offset: Date.parse(d.server_now) - Date.now(),
-    dirty: !!useLocal, submitting: false, done: false, am_thanh: d.am_thanh || [], nkey: "kt_nghe_" + d.attempt_id, th: laTieuHoc(d.questions),
+    dirty: !!useLocal, submitting: false, done: false, am_thanh: d.am_thanh || [], nkey: "kt_nghe_" + d.attempt_id, th: laTH(d.questions), c2: laC2(d.questions),
     on: d.kieu === "on" ? { xong: d.on_xong || {}, gt: d.on_giai_thich || {}, dap_an: d.on_dap_an || {}, chon: Object.assign({}, d.answers || {}) } : null,
     chu: (local && local.chu) || {}, doanTep: new Set(d.questions.filter((q) => q.nghe_doan).map((q) => q.nghe_doan.tep)),
   };
@@ -1305,7 +1308,7 @@ function quizDraw(qz) {
     <div class="muted small"><span class="badge ${qz.mode === "exam" ? "exam" : "hw"}" style="margin-right:6px">${qz.mode === "exam" ? "Kiểm tra" : "Bài tập"}</span>Câu ${qz.idx + 1} / ${n} · <span id="cnt"></span>${chang}</div>
     ${qz.th ? thLenh(q) : q.instruction ? `<div class="q-instr" style="margin-top:10px">${fmt(q.instruction)}</div>` : ""}
     ${ngheHtml(qz, q)}${qz.th ? thNgheNut(qz, q) : ""}${thTruoc(q)}
-    ${(qz.th && thThan(qz, q, (o) => (qz.answers[q.qi] === o.k ? "sel" : ""), false)) || `<div class="q-text">${fmtDe(q.question, q.stt)}</div>
+    ${((qz.th || qz.c2) && thThan(qz, q, (o) => (qz.answers[q.qi] === o.k ? "sel" : ""), false)) || `<div class="q-text">${fmtDe(q.question, q.stt)}</div>
     <div class="${optsCls(q, "opts")}">${q.options.map((o, i) => `<button class="opt ${qz.answers[q.qi] === o.k ? "sel" : ""}" data-act="pick" data-k="${o.k}"><span class="L">${LETTERS[i]}</span><span>${optND(o)}</span></button>`).join("")}</div>`}
     <div class="nav">
       <button class="btn" data-act="prev" ${qz.idx === 0 ? "disabled" : ""}>← Câu trước</button>
@@ -1330,7 +1333,7 @@ function onDraw(qz) {
     <div class="muted small"><span class="badge gold" style="margin-right:6px">💡 Giải thích từng câu</span>Câu ${qz.idx + 1} / ${n} · <span id="cnt"></span></div>
     ${qz.th ? thLenh(q) : q.instruction ? `<div class="q-instr" style="margin-top:10px">${fmt(q.instruction)}</div>` : ""}
     ${ngheHtml(qz, q)}${qz.th ? thNgheNut(qz, q) : ""}${thTruoc(q)}
-    ${(qz.th && thThan(qz, q, (x) => (xong ? (x.k === o.dap_an[q.qi] ? "right" : x.k === o.chon[q.qi] ? "wrong" : "") : ""), xong)) || `<div class="q-text">${fmtDe(q.question, q.stt)}</div>
+    ${((qz.th || qz.c2) && thThan(qz, q, (x) => (xong ? (x.k === o.dap_an[q.qi] ? "right" : x.k === o.chon[q.qi] ? "wrong" : "") : ""), xong)) || `<div class="q-text">${fmtDe(q.question, q.stt)}</div>
     <div class="${optsCls(q, "opts")}">${q.options.map((x, i) => {
       const cls = xong ? (x.k === o.dap_an[q.qi] ? "right" : x.k === o.chon[q.qi] ? "wrong" : "") : "";
       return `<button class="opt ${cls}" data-act="pick" data-k="${x.k}" ${xong ? "disabled" : ""}><span class="L">${LETTERS[i]}</span><span>${optND(x)}${xong && x.k === o.chon[q.qi] ? " <i class='small'>(em chọn)</i>" : ""}</span></button>`;
@@ -1520,7 +1523,7 @@ async function sReview(id) {
   try { d = await api("attempt_review", { p_attempt_id: id }); } catch (e) { app.querySelector("main").innerHTML = pageError(e, "#/results"); return; }
   let onlyWrong = false;
   const draw = () => {
-    app.querySelector("main").innerHTML = `<div class="${laTieuHoc(d.questions) ? "th" : ""}"><div class="card center"><div class="logo-emoji">📖</div><h1>${esc(d.title)}</h1>
+    app.querySelector("main").innerHTML = `<div class="${laTH(d.questions) ? "th" : ""}"><div class="card center"><div class="logo-emoji">📖</div><h1>${esc(d.title)}</h1>
       <div class="big-score ${scoreCls(d.score)}" style="font-size:52px;margin:8px 0">${fmtScore(d.score)}</div>
       <div class="muted">Đúng ${d.correct}/${d.total} câu · nộp lúc ${fmtDT(d.submitted_at)}</div></div>
       ${d.chua_dat ? `<div class="alert alert-warn">Em chưa đạt yêu cầu ${d.muc_dat}%. Đây là các câu em làm <b>đúng</b> / <b>chưa đúng</b> — em làm lại bài cho đạt rồi xem giải thích nhé!</div>`
