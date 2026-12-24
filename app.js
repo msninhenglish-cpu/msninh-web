@@ -244,6 +244,7 @@ async function route() {
         case "hs": return moHocSinh(() => tHoSo(+p[2]));
         case "nhan-xet": return moHocSinh(() => tNhanXet(query));
         case "cham-soc": return moChamSoc(query);
+        case "sao": return moRL(() => tSao(query));
         case "account": return tAccount();
         default: return go("#/t");
       }
@@ -261,6 +262,7 @@ async function route() {
       case "review": return sReview(+p[1]);
       case "noi": return moNoi(() => sNoi(+p[1]));
       case "results": return sResults();
+      case "luyen": return moRL(() => (p[1] === "cau-sai" ? sOnSai() : p[1] === "tu-vung" ? sTuVung() : sLuyen()));
       case "tien-bo": return sTienBo();
       case "diem-danh": return sDiemDanh();
       case "hoc-phi": return sHocPhi();
@@ -299,7 +301,7 @@ function backBtn(href) { return `<a href="${href}" class="btn btn-sm" style="mar
 function sShell(tab, inner, opts) {
   opts = opts || {};
   const u = S.user || {};
-  const nav = [["home", "#/", "📝 Bài tập"], ["results", "#/results", "🏆 Kết quả"], ["tienbo", "#/tien-bo", "📈 Tiến bộ"], ["diemdanh", "#/diem-danh", "📅 Điểm danh"], ["hocphi", "#/hoc-phi", "💰 Học phí"], ["nhanxet", "#/nhan-xet", "📝 Nhận xét"], ["account", "#/account", "👤 Tài khoản"]];
+  const nav = [["home", "#/", "📝 Bài tập"], ["luyen", "#/luyen", "🎯 Luyện tập"], ["results", "#/results", "🏆 Kết quả"], ["tienbo", "#/tien-bo", "📈 Tiến bộ"], ["diemdanh", "#/diem-danh", "📅 Điểm danh"], ["hocphi", "#/hoc-phi", "💰 Học phí"], ["nhanxet", "#/nhan-xet", "📝 Nhận xét"], ["account", "#/account", "👤 Tài khoản"]];
   if (u.vao_nhanh) {
     return `<div class="page">${topbar('<button class="btn btn-sm" data-act="logout">Thoát</button>')}
     <div class="whoami">⚡ <b>${esc(u.name || "")}</b>${u.class_name ? " · " + esc(u.class_name) : ""} <span class="badge gold">Vào nhanh</span></div>
@@ -311,18 +313,34 @@ function sShell(tab, inner, opts) {
     ${opts.left || ""}<main>${inner}</main></div>`;
 }
 function tShell(tab, inner) {
-  const nav = [["home", "#/t", "▶️ Bài đã giao"], ["quizzes", "#/t/quizzes", "📚 Kho đề"], ["classes", "#/t/classes", "🏫 Lớp & học sinh"], ["hocsinh", "#/t/hoc-sinh", "👩‍🎓 Học sinh"], ["chamsoc", "#/t/cham-soc", "💌 Chăm sóc"], ["nhanxettuan", "#/t/nhan-xet", "📝 Nhận xét tuần"], ["buoihoc", "#/t/buoi-hoc", "📅 Buổi học"], ["hocphi", "#/t/hoc-phi", "💰 Học phí"], ["dangky", "#/t/dang-ky", "📩 Phiếu đăng ký"], ["suaweb", "#/t/sua-web", "✏️ Sửa website"], ["account", "#/t/account", "⚙️ Tài khoản"]];
+  const nav = [["home", "#/t", "▶️ Bài đã giao"], ["quizzes", "#/t/quizzes", "📚 Kho đề"], ["classes", "#/t/classes", "🏫 Lớp & học sinh"], ["hocsinh", "#/t/hoc-sinh", "👩‍🎓 Học sinh"], ["chamsoc", "#/t/cham-soc", "💌 Chăm sóc"], ["nhanxettuan", "#/t/nhan-xet", "📝 Nhận xét tuần"], ["buoihoc", "#/t/buoi-hoc", "📅 Buổi học"], ["sao", "#/t/sao", "⭐ Sao & quà"], ["hocphi", "#/t/hoc-phi", "💰 Học phí"], ["dangky", "#/t/dang-ky", "📩 Phiếu đăng ký"], ["suaweb", "#/t/sua-web", "✏️ Sửa website"], ["account", "#/t/account", "⚙️ Tài khoản"]];
   tbBatDau();
   return `<div class="page wide">${topbar(chuongHtml() + '<button class="btn btn-sm hide-sm" data-act="logout">Đăng xuất</button>')}
     <div class="tabs grid3">${nav.map((n) => `<a href="${n[1]}" class="${n[0] === tab ? "on" : ""}">${n[2]}</a>`).join("")}</div>
     <main>${inner}</main></div>`;
+}
+// Tai 1 tep .js phu (1 lan): dung chung cho qr.js, phieu_anh.js, ren_luyen.js, tu_vung.js
+const TEP_DA = {};
+function taiTep(src) {
+  return TEP_DA[src] || (TEP_DA[src] = new Promise((ok, loi) => {
+    const s = document.createElement("script"); s.src = src; s.onload = () => ok();
+    s.onerror = () => { delete TEP_DA[src]; loi(new Error("Không tải được một phần của trang. Kiểm tra mạng rồi thử lại.")); };
+    document.head.appendChild(s);
+  }));
+}
+// «Luyen tap» cua HS + «Sao & qua» cua GV (muc 35)
+function moRL(chay) {
+  if (window.sLuyen) return chay();
+  const hash = location.hash;
+  app.innerHTML = S.user && S.user.role === "teacher" ? tShell("sao", spinner()) : sShell("luyen", spinner());
+  taiTep("ren_luyen.js?v=1").then(() => { if (location.hash === hash) chay(); }, (e) => { const m = app.querySelector("main"); if (m) m.innerHTML = errBox(e); });
 }
 // Trang "Cham soc" (can quan tam, tin mau, gui phu huynh, bao cao thang) nam o cham_soc.js, chi tai khi giao vien mo
 function moChamSoc(query) {
   if (window.tChamSoc) return tChamSoc(query);
   app.innerHTML = tShell("chamsoc", spinner());
   const s = document.createElement("script");
-  s.src = "cham_soc.js?v=3";
+  s.src = "cham_soc.js?v=4";
   s.onload = () => tChamSoc(query);
   s.onerror = () => { app.querySelector("main").innerHTML = errBox("Không tải được trang. Kiểm tra mạng rồi thử lại."); };
   document.head.appendChild(s);
@@ -352,7 +370,7 @@ function moBuoiHoc(query) {
   if (window.tBuoiHoc) return tBuoiHoc(query);
   app.innerHTML = tShell("buoihoc", spinner());
   const s = document.createElement("script");
-  s.src = "buoi_hoc.js?v=1";
+  s.src = "buoi_hoc.js?v=2";
   s.onload = () => tBuoiHoc(query);
   s.onerror = () => { app.querySelector("main").innerHTML = errBox("Không tải được trang Buổi học. Kiểm tra mạng rồi thử lại."); };
   document.head.appendChild(s);
@@ -650,6 +668,7 @@ async function sHome() {
   const sec = (t, list) => (list.length ? `<div class="section-title">${t} (${list.length})</div>` + list.map(asgCard).join("") : "");
   html += sec("Đang làm dở", groups.doing) + sec("Cần làm", groups.todo) + sec("Đã làm", groups.done) + sec("Đã hết hạn", groups.missed);
   if (!d.assignments.length) html += '<div class="empty">🎉 Hiện chưa có bài nào được giao.</div>';
+  html = html + '<a class="card tap" href="#/luyen" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:linear-gradient(135deg,#fff8dd,#fff)"><span style="font-size:34px">🎯</span><span class="grow"><b>Luyện tập mỗi ngày</b><br><span class="small muted">Ôn câu sai, học từ vựng, gom sao đổi quà</span></span><b style="color:var(--pri)">➜</b></a>';
   app.innerHTML = sShell("home", html, { right: refresh });
 }
 
@@ -1466,6 +1485,7 @@ function sResult() {
       : r.vao_nhanh ? '<div class="alert alert-ok">Em đã nộp bài ✔ Muốn xem lại bài làm, em đăng nhập bằng mã và mật khẩu nhé.</div>'
       : '<div class="alert alert-ok">Cô sẽ mở đáp án sau. Em xem lại ở mục <b>📊 Kết quả</b> nhé.</div>'}
     ${r.can_retry && !(r.muc_dat && !r.dat) ? `<a class="btn btn-block btn-lg" href="#/start/${r.assignment_id}" style="margin-top:12px">🔁 Làm lại cả bài</a>` : ""}
+    ${S.user && S.user.vao_nhanh ? "" : '<a class="btn btn-block btn-lg" href="#/luyen" style="margin-top:12px">⭐ Xem sao của em · ôn lại câu sai</a>'}
     <a class="btn btn-ghost btn-block" href="#/" style="margin-top:12px">Về trang chủ</a>`);
   if (r.th) thICan(r.attempt_id);
   noiVao(r.attempt_id);   // ca phien «vao nhanh» (lop nho hay dung) cung quay bai noi
@@ -1547,10 +1567,16 @@ const NGUON = {
 };
 // Tai khoan nhan hoc phi theo khoi (co duyet 11/10/2026)
 const NGAN_HANG = {
-  nho: { ten: "BIDV", so: "8600010261", chu: "HKD ANH NGU MS NINH", qr: "qr_bidv.jpg" },
-  lon: { ten: "Vietcombank", so: "3976743002", chu: "TRAN HOAI NGOC", qr: "qr_vcb.jpg" },
+  nho: { ten: "BIDV", bin: "970418", so: "8600010261", chu: "HKD ANH NGU MS NINH", qr: "qr_bidv.jpg" },
+  lon: { ten: "Vietcombank", bin: "970436", so: "3976743002", chu: "TRAN HOAI NGOC", qr: "qr_vcb.jpg" },
 };
 function nganHang(khoi) { return khoi ? (khoi <= 6 ? NGAN_HANG.nho : NGAN_HANG.lon) : null; }
+// Noi dung chuyen khoan: co ma HS de co doi chieu; ngan hang chi nhan chu khong dau, toi da 50 ky tu
+function noiDungCK(ma, ten, thangs) {
+  const t = thangs.length === 1 ? ` Thang ${Number(thangs[0].slice(5))} ${thangs[0].slice(0, 4)}` : " " + thangs.map((x) => "T" + Number(x.slice(5))).join(" ") + " " + thangs[thangs.length - 1].slice(0, 4);
+  const dau = `Hoc phi ${ma} `, sach = boDau(ten).replace(/[^A-Za-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  return (dau + sach.slice(0, Math.max(0, 50 - dau.length - t.length)).trim() + t).slice(0, 50);
+}
 function boDau(s) {
   return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 }
@@ -1688,6 +1714,24 @@ function nxCss() {
   document.head.appendChild(st);
 }
 // Bao cao thang (dung chung: HS xem, GV xem / in). b = ket qua _bao_cao_thang
+// Bieu do diem trong thang (1 duong, thang 0-10). Bam / di chuot vao cham de xem bai
+function bcBieuDo(ds) {
+  if (!ds || ds.length < 2) return "";
+  const W = 600, H = 190, L = 30, R = 34, T = 16, D = 34, X = (i) => L + (i * (W - L - R)) / (ds.length - 1), Y = (v) => T + ((10 - v) * (H - T - D)) / 10, cuoi = ds[ds.length - 1];
+  const NG = { omr: "Phiếu giấy", tu_vung: "Từ vựng", online: "Online" };
+  return `<div class="section-title" style="margin-top:10px">Điểm từng bài trong tháng</div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Biểu đồ điểm ${ds.length} bài trong tháng">
+    ${[0, 5, 10].map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e8f5"/><text x="${L - 8}" y="${Y(v) + 5}" text-anchor="end" font-size="14" fill="#6b7694">${v}</text>`).join("")}
+    <polyline fill="none" stroke="#3a55d8" stroke-width="2.5" stroke-linejoin="round" points="${ds.map((d, i) => `${X(i)},${Y(d.diem)}`).join(" ")}"/>
+    ${ds.map((d, i) => `<g><title>${nxNgay(d.ngay)} · ${NG[d.nguon] || ""}: ${fmtScore(d.diem)} điểm</title><circle cx="${X(i)}" cy="${Y(d.diem)}" r="14" fill="transparent"/><circle cx="${X(i)}" cy="${Y(d.diem)}" r="5" fill="#3a55d8" stroke="#fff" stroke-width="2"/></g>`).join("")}
+    <text x="${W - R + 9}" y="${Y(cuoi.diem) + 5}" font-size="15" font-weight="700" fill="#1f2a44">${fmtScore(cuoi.diem)}</text>
+    <text x="${L}" y="${H - 8}" font-size="13" fill="#6b7694">${nxNgay(ds[0].ngay)}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="13" fill="#6b7694">${nxNgay(cuoi.ngay)}</text></svg>`;
+}
+// «Tang 0,8 diem so voi thang truoc»
+function bcSoSanh(b) {
+  if (b.diem_tb == null || b.diem_tb_truoc == null) return "";
+  const c = Math.round((b.diem_tb - b.diem_tb_truoc) * 10) / 10;
+  return c > 0 ? `📈 Tăng ${fmtScore(c)} điểm so với tháng trước` : c < 0 ? `Giảm ${fmtScore(-c)} điểm so với tháng trước` : "Giữ vững so với tháng trước";
+}
 function bcTheHtml(b, tieuDe) {
   const NG = { omr: "Phiếu chấm", tu_vung: "Từ vựng", online: "Online", mieng: "Kiểm tra miệng", noi: "Bài nói (video)" };
   const dd = b.diem_danh || {}, hp = b.hoc_phi, diem = b.diem || {};
@@ -1696,8 +1740,10 @@ function bcTheHtml(b, tieuDe) {
     <div class="nx-so">
       <div><b class="score ${b.diem_tb === null || b.diem_tb === undefined ? "" : scoreCls(b.diem_tb)}">${b.diem_tb === null || b.diem_tb === undefined ? "—" : fmtScore(b.diem_tb)}</b><span>điểm TB các bài</span></div>
       <div><b>${dd.co_mat || 0}</b><span>buổi có mặt</span></div>
-      <div><b style="${dd.vang ? "color:var(--bad)" : ""}">${dd.vang || 0}</b><span>buổi vắng</span></div>
+      <div><b style="${dd.vang ? "color:var(--bad)" : ""}">${dd.vang || 0}</b><span>buổi vắng${dd.co_phep ? ` (${dd.co_phep} có phép)` : ""}</span></div>
       ${hp ? `<div><b style="font-size:16px">${hp.da_dong ? "✓ Đã đóng" : tien(hp.thanh_tien)}</b><span>học phí${hp.so_buoi !== null && hp.so_buoi !== undefined ? " · " + hp.so_buoi + " buổi" : ""}</span></div>` : ""}</div>
+    ${bcSoSanh(b) ? `<p class="small" style="margin:8px 0 0">${bcSoSanh(b)}</p>` : ""}${b.sao || b.on_xong ? `<p class="small" style="margin:6px 0 0">⭐ ${b.sao || 0} sao chăm học · tự học ${b.ngay_hoc || 0} ngày${b.on_xong ? ` · sửa xong ${b.on_xong} câu sai` : ""}</p>` : ""}
+    ${bcBieuDo(b.bieu_do)}
     ${Object.keys(diem).length ? `<div class="section-title" style="margin-top:10px">Điểm theo loại bài</div>${Object.entries(diem).map(([k, v]) => `<div class="row between nx-kq"><span>${esc(NG[k] || k)} <span class="small muted">(${v.so_bai} bài)</span></span><b>${k === "mieng" || k === "noi" ? fmtScore(v.tb) + "★" : fmtScore(v.tb)}</b></div>`).join("")}` : '<p class="small muted">Chưa có bài làm trong tháng.</p>'}
     ${dd.ngay_vang && dd.ngay_vang.length ? `<p class="small muted">Vắng: ${dd.ngay_vang.map((n) => esc(nxNgay(n))).join(", ")}</p>` : ""}
     ${(b.nhan_xet_tuan || []).length ? `<div class="section-title" style="margin-top:10px">Nhận xét các tuần</div>${b.nhan_xet_tuan.map((n) => `<div class="nx-kq"><b>Tuần ${nxNgay(n.tuan_tu)} – ${nxNgay(n.tuan_den)}</b>
@@ -1707,19 +1753,29 @@ function bcTheHtml(b, tieuDe) {
 }
 function sNhanXet() {
   nxCss();
-  let th = null;
+  let th = null, bc = null;
   return sDashPage("nhanxet", (d, main) => {
     const ds = d.nhan_xet_tuan || [];
     th = th || d.thang_nay;
     main.innerHTML = `<h1 style="margin-top:0">📝 Nhận xét</h1>
       <div class="section-title">Báo cáo tháng</div>
-      <div class="filters"><input class="input" type="month" data-ch="bcThang" value="${esc(th)}" aria-label="Tháng"></div><div id="bcKhung">${spinner()}</div>
+      <div class="filters"><input class="input" type="month" data-ch="bcThang" value="${esc(th)}" aria-label="Tháng"><button class="btn btn-sm" data-act="bcAnh">🖼 Lưu ảnh báo cáo</button></div><div id="bcKhung">${spinner()}</div>
       <div class="section-title" style="margin-top:14px">Nhận xét theo tuần</div>
       ${ds.length ? ds.map((n) => nxTheHtml(n)).join("") : '<div class="empty">Chưa có nhận xét tuần nào. Cô sẽ gửi nhận xét sau mỗi tuần học.</div>'}`;
     const veBc = async () => {
       const k = document.getElementById("bcKhung");
-      try { k.innerHTML = bcTheHtml(await api("my_bao_cao_thang", { p_thang: th })); } catch (e) { k.innerHTML = errBox(e); }
+      bc = null;
+      try { bc = await api("my_bao_cao_thang", { p_thang: th }); k.innerHTML = bcTheHtml(bc); } catch (e) { k.innerHTML = errBox(e); }
     };
+    ACT.closeSheet = () => closeSheet(); ACT.noop = () => {}; cleanup = closeSheet;
+    ACT.bcAnh = (b) => busy(b, async () => {
+      if (!bc) return;
+      try {
+        await taiTep("phieu_anh.js?v=2");
+        const bl = await phieuAnh.vePhieu("bao_cao_thang", { ho_ten: d.user.name, lop: d.user.class_name, ma_hs: d.user.code, bao_cao: bc }, th), u = URL.createObjectURL(bl);
+        openSheet(`<h2>🖼 Báo cáo ${esc(thangVN(th).toLowerCase())}</h2><p class="small muted">Nhấn giữ vào ảnh để lưu hoặc gửi đi, hoặc bấm nút bên dưới.</p><img src="${u}" alt="Ảnh báo cáo tháng" style="width:100%;border-radius:12px"><a class="btn btn-gold btn-block" style="margin-top:10px" href="${u}" download="bao_cao_${esc(d.user.code)}_${th}.png">⬇ Tải ảnh</a>`);
+      } catch (e) { toast(e.message, 4000); }
+    });
     ACT["ch:bcThang"] = (el) => { if (el.value) { th = el.value; veBc(); } };
     veBc();
   });
@@ -1729,6 +1785,8 @@ function sDiemDanh() {
   let th = null;
   return sDashPage("diemdanh", (d, main) => {
     th = th || d.thang_nay;
+    let phep = {};   // ngay -> ly do phu huynh da bao nghi
+    main.innerHTML = '<h1>📅 Điểm danh</h1><div id="bvO"></div><div id="ddO"></div>';
     const ve = () => {
       const buoi = d.diem_danh.filter((b) => String(b.ngay).startsWith(th));
       const coMat = buoi.filter((b) => b.co_mat).length, vang = buoi.length - coMat;
@@ -1741,18 +1799,18 @@ function sDiemDanh() {
       for (let i = 0; i < lech; i++) o += "<div></div>";
       for (let n = 1; n <= soNgay; n++) {
         const b = theoNgay[n];
-        o += `<div class="cal-d ${b ? (b.co_mat ? "co" : "vang") : ""}">${n}${b ? `<i>${b.co_mat ? "✓" : "✗"}</i>` : ""}</div>`;
+        o += `<div class="cal-d ${b ? (b.co_mat ? "co" : "vang") : ""}">${n}${b ? `<i>${b.co_mat ? "✓" : phep[b.ngay] ? "P" : "✗"}</i>` : ""}</div>`;
       }
       o += "</div>";
       const cach = { qr: "quét QR", tay: "cô điểm danh", khuon_mat: "nhận diện" };
-      main.innerHTML = `<h1>📅 Điểm danh</h1>
+      document.getElementById("ddO").innerHTML = `
         <div class="monthnav"><button class="btn btn-sm" data-act="th" data-d="-1">‹</button><b>${thangVN(th)}</b><button class="btn btn-sm" data-act="th" data-d="1">›</button></div>
         <div class="tiles"><div class="tile"><b style="color:var(--ok)">${coMat}</b><span>buổi có mặt</span></div>
           <div class="tile"><b style="color:${vang ? "var(--bad)" : "var(--pri-d)"}">${vang}</b><span>buổi vắng</span></div></div>
         <div class="card">${o}</div>
         ${buoi.length ? `<div class="card" style="padding:8px 16px">${buoi.slice().sort((a, b) => (a.ngay < b.ngay ? -1 : 1)).map((b) => `
           <div class="dd-row"><span>${b.co_mat ? "✅" : "❌"} <b>${ngayVN(b.ngay)}</b>${b.lop && b.lop !== d.user.class_name ? ` <span class="muted small">${esc(b.lop)}</span>` : ""}</span>
-          <span class="small muted">${b.co_mat ? (b.gio_den ? "đến " + esc(b.gio_den) : "") + (b.cach ? " · " + (cach[b.cach] || esc(b.cach)) : "") : "vắng"}</span></div>`).join("")}</div>`
+          <span class="small muted">${b.co_mat ? (b.gio_den ? "đến " + esc(b.gio_den) : "") + (b.cach ? " · " + (cach[b.cach] || esc(b.cach)) : "") : phep[b.ngay] ? "nghỉ có phép" : "vắng"}</span></div>`).join("")}</div>`
           : '<div class="empty">Chưa có buổi học nào được ghi trong tháng này.</div>'}`;
     };
     ACT.th = (el) => {
@@ -1762,6 +1820,7 @@ function sDiemDanh() {
       th = `${y}-${pad(m)}`; ve();
     };
     ve();
+    taiTep("ren_luyen.js?v=1").then(() => { const el = document.getElementById("bvO"); if (el) bvKhoi(el, (p) => { phep = p; if (document.getElementById("ddO")) ve(); }); }).catch(() => {});
   });
 }
 
@@ -1774,8 +1833,6 @@ function sHocPhi() {
       main.innerHTML = html + '<div class="empty">Chưa có thông tin học phí.</div>';
       return;
     }
-    const nh = nganHang(cur.khoi || d.khoi);
-    const noiDung = `Hoc phi ${boDau(d.user.name)} - Thang ${Number(cur.thang.slice(5))}/${cur.thang.slice(0, 4)}`;
     html += `<div class="card fee ${cur.da_dong ? "paid" : ""}">
       <div class="row between"><h2 style="margin:0">${thangVN(cur.thang)}</h2>
         ${cur.da_dong ? '<span class="badge hw">✓ Đã đóng</span>' : '<span class="badge exam">Chưa đóng</span>'}</div>
@@ -1783,18 +1840,8 @@ function sHocPhi() {
       <div class="fee-total">${tien(cur.thanh_tien)}</div>` : '<p class="muted">Cô chưa cập nhật số buổi tháng này.</p>'}
       ${cur.da_dong ? `<p class="center muted small" style="margin:0">Cảm ơn ba mẹ! Cô đã nhận học phí${cur.ngay_dong ? " ngày " + ngayVN(cur.ngay_dong) : ""} 💙</p>` : ""}
       ${cur.ghi_chu ? `<p class="small muted">Ghi chú: ${esc(cur.ghi_chu)}</p>` : ""}</div>`;
-    if (!cur.da_dong && cur.thanh_tien > 0) {
-      html += nh ? `<div class="card pay">
-        <h3 style="margin-top:0">Chuyển khoản</h3>
-        <img class="qr" src="${nh.qr}" alt="Mã QR ${nh.ten}">
-        <div class="pay-row"><span>Ngân hàng</span><b>${nh.ten}</b></div>
-        <div class="pay-row"><span>Số tài khoản</span><b>${nh.so}</b><button class="btn btn-sm" data-act="cp" data-v="${nh.so}">Chép</button></div>
-        <div class="pay-row"><span>Chủ tài khoản</span><b>${nh.chu}</b></div>
-        <div class="pay-row"><span>Số tiền</span><b>${tien(cur.thanh_tien)}</b><button class="btn btn-sm" data-act="cp" data-v="${cur.thanh_tien}">Chép</button></div>
-        <div class="pay-row"><span>Nội dung</span><b>${esc(noiDung)}</b><button class="btn btn-sm" data-act="cp" data-v="${esc(noiDung)}">Chép</button></div>
-        <p class="small muted" style="margin-bottom:0">Quét mã QR bằng ứng dụng ngân hàng, nhập đúng số tiền và nội dung. Cô sẽ xác nhận trong 1–2 ngày.</p></div>`
-        : '<div class="alert alert-warn">Chưa xác định được khối lớp của em. Ba mẹ vui lòng liên hệ cô để biết tài khoản nhận học phí.</div>';
-    }
+    const no = ds.filter((f) => !f.da_dong && f.thanh_tien > 0).sort((x, y) => (x.thang < y.thang ? -1 : 1));   // cac thang con phai dong, cu truoc
+    if (no.length) html += '<div id="hpCK"></div>';
     const cu = ds.filter((f) => f !== cur);
     if (cu.length) {
       html += `<div class="section-title">Các tháng trước</div><div class="card" style="padding:8px 16px">${cu.map((f) => `
@@ -1803,6 +1850,37 @@ function sHocPhi() {
     }
     main.innerHTML = html;
     ACT.cp = (el) => copyText(el.dataset.v);
+    if (no.length) {
+      // chon: 1 thang (mac dinh thang dang xem) hoac tat ca cac thang con no. QR tu ve, co san so tien + noi dung
+      let chon = no.includes(cur) ? cur.thang : no[no.length - 1].thang;
+      const veCK = () => {
+        const lay = chon === "het" ? no : no.filter((f) => f.thang === chon), nh = nganHang(lay[lay.length - 1].khoi || d.khoi), k = document.getElementById("hpCK");
+        if (!k) return;
+        if (!nh) { k.innerHTML = '<div class="alert alert-warn">Chưa xác định được khối lớp của em. Ba mẹ vui lòng liên hệ cô để biết tài khoản nhận học phí.</div>'; return; }
+        const soTien = lay.reduce((t, f) => t + Number(f.thanh_tien), 0), noiDung = noiDungCK(d.user.code, d.user.name, lay.map((f) => f.thang));
+        k.innerHTML = `<div class="card pay"><h3 style="margin-top:0">Chuyển khoản</h3>
+          ${no.length > 1 ? `<div class="chips">${no.map((f) => `<button class="chip ${chon === f.thang ? "on" : ""}" data-act="hpChon" data-t="${f.thang}">Tháng ${Number(f.thang.slice(5))}</button>`).join("")}<button class="chip ${chon === "het" ? "on" : ""}" data-act="hpChon" data-t="het">Cả ${no.length} tháng</button></div>` : ""}
+          <div id="hpQR" class="center"></div>
+          <div class="pay-row"><span>Số tiền</span><b>${tien(soTien)}</b><button class="btn btn-sm" data-act="cp" data-v="${soTien}">Chép</button></div>
+          <div class="pay-row"><span>Nội dung</span><b>${esc(noiDung)}</b><button class="btn btn-sm" data-act="cp" data-v="${esc(noiDung)}">Chép</button></div>
+          <div class="pay-row"><span>Ngân hàng</span><b>${nh.ten}</b></div>
+          <div class="pay-row"><span>Số tài khoản</span><b>${nh.so}</b><button class="btn btn-sm" data-act="cp" data-v="${nh.so}">Chép</button></div>
+          <div class="pay-row"><span>Chủ tài khoản</span><b>${nh.chu}</b></div>
+          <p class="small muted" style="margin-bottom:0" id="hpNhac"></p></div>`;
+        const q = document.getElementById("hpQR"), nhac = document.getElementById("hpNhac");
+        taiTep("qr.js?v=1").then(() => {
+          if (!q.isConnected) return;
+          const anh = qrCanvas(vietQR(nh, soTien, noiDung), 640).toDataURL("image/png");
+          q.innerHTML = `<img class="qr" src="${anh}" alt="Mã QR ${nh.ten} ${tien(soTien)}"><p style="margin:0 0 10px"><a class="btn btn-sm" href="${anh}" download="hoc_phi_${esc(d.user.code)}.png">⬇ Lưu ảnh QR</a></p>`;
+          nhac.innerHTML = "Quét mã bằng ứng dụng ngân hàng: <b>số tiền và nội dung đã điền sẵn</b>. Ba mẹ kiểm tra tên chủ tài khoản rồi xác nhận. Đang dùng chính điện thoại này: bấm «Lưu ảnh QR» rồi chọn ảnh trong ứng dụng ngân hàng. Cô xác nhận trong 1–2 ngày.";
+        }).catch(() => {   // khong tai duoc bo ve QR -> ma QR cu (khong kem so tien)
+          if (!q.isConnected) return;
+          q.innerHTML = `<img class="qr" src="${nh.qr}" alt="Mã QR ${nh.ten}">`; nhac.textContent = "Quét mã QR, nhập đúng số tiền và nội dung ở trên. Cô xác nhận trong 1–2 ngày.";
+        });
+      };
+      ACT.hpChon = (b) => { chon = b.dataset.t; veCK(); };
+      veCK();
+    }
   });
 }
 
@@ -2912,9 +2990,12 @@ ACT_CHUNG.tbMo = async () => {
   let r;
   try { r = await api("t_thong_bao", { p_gon: false }); } catch (e) { ds.innerHTML = `<p class="small" style="padding:12px">${esc(e.message)}</p>`; return; }
   TB.so = r.so_moi || 0; TB.luc = Date.now(); tbVeSo();
-  ds.innerHTML = `<div class="tb-dau"><b>📩 Phiếu đăng ký</b>${TB.so ? '<button class="btn btn-sm" data-act="tbHet">✓ Đã xem tất cả</button>' : ""}</div>
+  const vang = r.vang || [];
+  ds.innerHTML = `${vang.length ? `<div class="tb-dau"><b>🙋 Báo nghỉ học (${vang.length})</b></div>${vang.map((v) => `<div class="tb-dong${v.moi ? " moi" : ""}" data-act="noop"><div class="row between" style="flex-wrap:nowrap;gap:6px"><b>${esc(v.ho_ten)}</b><span class="small" style="white-space:nowrap">${ngayVN(v.ngay)}</span></div>
+    <div class="small muted">${esc(v.lop || "")} · ${esc(v.ly_do)}</div></div>`).join("")}` : ""}<div class="tb-dau"><b>📩 Phiếu đăng ký</b>${r.so_dang_ky ? '<button class="btn btn-sm" data-act="tbHet">✓ Đã xem tất cả</button>' : ""}</div>
     ${r.ds.length ? r.ds.map(tbDong).join("") : '<p class="small muted" style="padding:12px">Chưa có phiếu nào.</p>'}
     <a class="tb-cuoi" href="#/t/dang-ky">Xem tất cả phiếu →</a>`;
+  if (r.so_vang) api("t_da_xem_thong_bao", { p_loai: "bao_vang", p_id: null }).then(() => { TB.so = Math.max(0, TB.so - r.so_vang); tbVeSo(); }, () => {});   // mo chuong = da xem bao nghi
 };
 ACT_CHUNG.tbMot = async (el) => {
   const id = Number(el.dataset.id);
@@ -2926,7 +3007,7 @@ ACT_CHUNG.tbMot = async (el) => {
 };
 ACT_CHUNG.tbHet = async () => {
   try { await api("t_da_xem_thong_bao", { p_loai: "dang_ky", p_id: null }); } catch (e) { return toast(e.message, 4000); }
-  TB.so = 0; tbVeSo();
+  TB.so = 0; tbVeSo(); tbCapNhat();
   document.querySelectorAll(".tb-dong.moi").forEach((d) => d.classList.remove("moi"));
   const b = document.querySelector('[data-act="tbHet"]'); if (b) b.remove();
   toast("Đã đánh dấu đã xem tất cả");

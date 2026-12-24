@@ -383,7 +383,7 @@ function chuongTrinhThe(c) {
     <div class="pub-prog-body"><h3>${esc(c.ten)}</h3><div class="muted small">${esc(c.khoi)}</div>
       <ul class="ticks">${c.y.map((y) => `<li>${ic("check")}${esc(y)}</li>`).join("")}</ul>
       <div class="pub-price"><b>${esc(c.gia)}</b>/buổi${c.ghi_chu_gia ? `<small>${esc(c.ghi_chu_gia)}</small>` : ""}</div>
-      <a class="btn btn-primary btn-block" href="#/dang-ky-tu-van">Kiểm tra năng lực miễn phí ${ic("arrow")}</a></div></article>`;
+      <a class="btn btn-primary btn-block" href="#/kiem-tra-dau-vao">Kiểm tra năng lực miễn phí ${ic("arrow")}</a></div></article>`;
 }
 function tieuChiHtml() {
   return `<ul class="pub-criteria">${TIEU_CHI.map((t) => `<li>${ic("check")}${esc(t)}</li>`).join("")}</ul>`;
@@ -440,7 +440,7 @@ function bannerHtml() {
       <div class="bn-slogan">${esc(KHAU_HIEU)}</div>
       <p>${esc(GIOI_THIEU_NGAN)}</p>
       <div class="bn-stats">${so.map((s) => `<div>${ic(s.icon)}<b>${esc(s.so)}</b><small>${esc(s.chu)}</small></div>`).join("")}</div>
-      <div class="pub-cta bn-cta"><a class="btn btn-lg pub-btn-yellow" href="#/dang-ky-tu-van">${ic("pen")} Kiểm tra năng lực miễn phí</a><a class="btn btn-lg pub-btn-white" href="#/login">${ic("user")} Đăng nhập học sinh</a></div>
+      <div class="pub-cta bn-cta"><a class="btn btn-lg pub-btn-yellow" href="#/kiem-tra-dau-vao">${ic("pen")} Kiểm tra năng lực miễn phí</a><a class="btn btn-lg pub-btn-white" href="#/login">${ic("user")} Đăng nhập học sinh</a></div>
     </div>`;
   if (!BANNER_ANH.length) {
     return `<section class="bn bn-art">
@@ -547,7 +547,7 @@ function pubHome() {
       <a href="#/login"><span class="pub-ic c1">${ic("laptop")}</span><b>Bài tập online</b><small>Làm bài, có điểm ngay</small></a>
       <a href="#/login"><span class="pub-ic c2">${ic("chart")}</span><b>Kết quả học tập</b><small>Điểm & biểu đồ tiến bộ</small></a>
       <a href="#/login"><span class="pub-ic c3">${ic("cal")}</span><b>Học phí & điểm danh</b><small>Xem từng buổi, mã QR</small></a>
-      <a href="#/dang-ky-tu-van"><span class="pub-ic c4">${ic("target")}</span><b>Kiểm tra năng lực</b><small>Miễn phí khi đăng ký</small></a>
+      <a href="#/kiem-tra-dau-vao"><span class="pub-ic c4">${ic("target")}</span><b>Kiểm tra năng lực</b><small>Miễn phí, làm online 15 phút</small></a>
     </section>
     <section class="pub-in sec">${secT("Về Ms.Ninh English", esc(GIOI_THIEU.tieu_de))}
       <p class="pub-lead-c">${esc(GIOI_THIEU.doan[0])}</p>${lyDoHtml()}
@@ -630,7 +630,87 @@ function pubContact() {
 
 function pubTrial() {
   pubShell("", LOI_KEU_GOI, `${pubHead(LOI_KEU_GOI, "Ba mẹ điền vài thông tin, cô sẽ gọi lại hẹn lịch kiểm tra năng lực và tư vấn lộ trình cho con.")}
-    <section class="pub-in sec" style="max-width:640px">${formTuVan(false)}</section>`);
+    <section class="pub-in sec" style="max-width:640px"><div class="alert alert-ok">📝 Muốn biết ngay con đang ở mức nào? <a href="#/kiem-tra-dau-vao"><b>Cho con làm bài kiểm tra online 15 phút</b></a>, có kết quả liền.</div>${formTuVan(false)}</section>`);
+}
+
+/* ---- Kiem tra nang luc dau vao (muc 35): chon lop -> 15 phut -> muc + lop goi y -> gui ket qua kem SDT ---- */
+let DV = null;   // bai dang lam: {ma, lop, qs, tl, i, het, dangNop}
+function pubDauVao() {
+  pubShell("", "Kiểm tra năng lực miễn phí", `${pubHead("Kiểm tra năng lực miễn phí", "Khoảng 15 phút trên điện thoại. Làm xong biết ngay con đang ở mức nào và nên học lớp nào.")}
+    <section class="pub-in sec" style="max-width:720px" id="dvO"></section>`);
+  ACT.dvLop = (b) => dvBatDau(Number(b.dataset.l), b);
+  const nghi = setInterval(dvDongHo, 1000), cu = cleanup;
+  cleanup = () => { clearInterval(nghi); thDungDoc(); if (typeof cu === "function") cu(); };
+  if (DV && !DV.kq) dvVe(); else dvChonLop();
+}
+function dvChonLop() {
+  document.getElementById("dvO").innerHTML = `<div class="card center"><h2>Con đang học lớp mấy?</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0">${[2, 3, 4, 5, 6, 7, 8, 9].map((l) => `<button class="btn btn-lg" data-act="dvLop" data-l="${l}">Lớp ${l}</button>`).join("")}</div>
+    <div id="dvLoi"></div><p class="small muted">Bài gồm 15–20 câu chọn đáp án, câu dễ đến câu khó. Con tự làm để kết quả đúng nhất, câu nào không biết thì bỏ qua. Không cần tài khoản.</p></div>`;
+}
+async function dvBatDau(lop, nut) {
+  await busy(nut, async () => {
+    try {
+      const d = await api("public_dau_vao", { p_lop: lop }, false);
+      DV = { ma: d.ma, lop, qs: d.cau, tl: {}, i: 0, het: Date.now() + d.phut * 60000, dangNop: false, kq: null };
+      dvVe();
+    } catch (e) { const o = document.getElementById("dvLoi"); if (o) o.innerHTML = `${errBox(e)}<p>${CTA_TU_VAN}</p>`; }
+  });
+}
+function dvDongHo() {
+  const el = document.getElementById("dvGio"); if (!DV || DV.kq || !el) return;
+  const c = DV.het - Date.now(); el.textContent = "⏱ " + fmtClock(c); el.classList.toggle("warn", c < 60000);
+  if (c <= 0 && !DV.dangNop && !DV.loiNop) dvNop(true);
+}
+function dvVe() {
+  const o = document.getElementById("dvO"), q = DV.qs[DV.i], n = DV.qs.length, cuoi = DV.i === n - 1; if (!o) return;
+  const qz = { id: "dv", qs: DV.qs, answers: DV.tl, on: true, chu: {} }, sel = (x) => (DV.tl[q.qi] === x.k ? "sel" : "");
+  o.innerHTML = `<div class="${laTH([q]) ? "th" : ""}"><div class="row between" style="margin-bottom:8px"><b>Kiểm tra năng lực · Lớp ${DV.lop}</b><span class="timer" id="dvGio">⏱</span></div>
+    <div class="bar" style="margin-bottom:12px"><i style="width:${Math.round((DV.i * 100) / n)}%"></i></div>
+    <div class="card"><div class="small muted">Câu ${DV.i + 1} / ${n}</div>${q.loai ? thLenh(q) : q.instruction ? `<div class="q-instr" style="margin-top:8px">${fmt(q.instruction)}</div>` : ""}${thTruoc(q)}
+      ${(q.loai === "dung_sai" && thThan(qz, q, sel, false)) || `<div class="q-text">${fmtDe(q.question, q.stt)}</div><div class="${optsCls(q, "opts")}">${q.options.map((x, i) => `<button class="opt ${sel(x)}" data-act="pick" data-k="${x.k}"><span class="L">${LETTERS[i]}</span><span>${optND(x)}</span></button>`).join("")}</div>`}
+      <div class="nav"><button class="btn" data-act="dvLui" ${DV.i ? "" : "disabled"}>← Câu trước</button>${cuoi ? '<button class="btn btn-gold" data-act="dvNop">Nộp bài ✔</button>' : `<button class="btn btn-primary" data-act="dvToi">${DV.tl[q.qi] === undefined ? "Bỏ qua" : "Câu sau"} →</button>`}</div><div id="dvLoi"></div></div></div>`;
+  thGanNut(null); dvDongHo();
+  const di = (d) => { DV.i += d; thDungDoc(); dvVe(); };
+  ACT.pick = (b) => { DV.tl[q.qi] = Number(b.dataset.k); dvVe(); };
+  ACT.dvLui = () => { if (DV.i) di(-1); }; ACT.dvToi = () => { if (!cuoi) di(1); };
+  ACT.dvNop = () => { const thieu = n - Object.keys(DV.tl).length; if (thieu && !confirm(`Còn ${thieu} câu chưa làm. Vẫn nộp bài?`)) return; dvNop(false); };
+}
+async function dvNop() {
+  if (DV.dangNop) return; DV.dangNop = true;
+  const o = document.getElementById("dvO"); if (o) o.innerHTML = `<div class="center">${spinner()}<p class="muted">Đang chấm bài…</p></div>`;
+  try { DV.kq = await api("public_nop_dau_vao", { p_ma: DV.ma, p_tra_loi: DV.tl }, false); dvKetQua(); }
+  catch (e) { DV.dangNop = false; DV.loiNop = true; if (document.getElementById("dvO")) { dvVe(); document.getElementById("dvLoi").innerHTML = errBox(e) + '<button class="btn btn-gold btn-block" data-act="dvNop">Nộp lại</button><button class="btn btn-block" style="margin-top:8px" data-act="dvLai">Làm bài mới</button>'; ACT.dvLai = () => { DV = null; dvChonLop(); }; } }
+}
+function dvKetQua() {
+  const o = document.getElementById("dvO"), r = DV.kq; if (!o) return;
+  o.innerHTML = `<div class="card center"><div class="logo-emoji">${r.muc === "vung" ? "🏆" : r.muc === "kha" ? "👍" : "🌱"}</div><div class="muted">Kết quả kiểm tra năng lực · Lớp ${DV.lop}</div>
+      <h2 style="margin:6px 0">${esc(r.ten_muc)}</h2><p>Con đúng <b>${r.dung}/${r.tong}</b> câu</p>
+      <div style="text-align:left;max-width:420px;margin:0 auto">${r.theo_lop.map((x) => `<div style="margin:10px 0"><div class="row between small"><span>Kiến thức lớp ${x.lop}</span><b>${x.dung}/${x.tong}</b></div><div class="bar"><i style="width:${Math.round((x.dung * 100) / x.tong)}%"></i></div></div>`).join("")}</div>
+      <div class="alert alert-ok" style="margin-top:14px"><b>Lớp gợi ý:</b> ${esc(r.goi_y)}</div>
+      <p class="small muted">Đây là đánh giá nhanh phần từ vựng, ngữ pháp. Cô sẽ kiểm tra thêm nghe, nói khi gặp con.</p></div>
+    <form class="card pub-form" data-submit="dvGui" novalidate><h3>Gửi kết quả cho cô, nhận tư vấn miễn phí</h3><div id="dvMsg"></div>
+      <div class="field"><label class="f" for="dvTen">Họ tên phụ huynh</label><input class="input" id="dvTen" name="ten" maxlength="80" autocomplete="name"></div>
+      <div class="field"><label class="f" for="dvSdt">Số điện thoại / Zalo</label><input class="input" id="dvSdt" name="sdt" type="tel" inputmode="tel" maxlength="15" autocomplete="tel"></div>
+      <div class="field"><label class="f" for="dvCon">Tên con (không bắt buộc)</label><input class="input" id="dvCon" name="ten_con" maxlength="60"></div>
+      <input type="text" name="web" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+      <label class="check small"><input type="checkbox" name="dongy"> Tôi đồng ý để trung tâm dùng thông tin này chỉ để liên hệ tư vấn.</label>
+      <button class="btn btn-primary btn-block btn-lg">Gửi cho cô</button></form>
+    <details class="card"><summary><b>Xem lại bài làm và đáp án</b></summary><div id="dvXem" style="margin-top:12px"></div></details>
+    <p class="center"><button class="btn" data-act="dvLai">🔁 Làm bài khác</button></p>`;
+  document.getElementById("dvXem").innerHTML = reviewHtml({ questions: r.questions }, false);
+  thGanNut(null); window.scrollTo(0, 0);
+  ACT.dvLai = () => { DV = null; dvChonLop(); };
+  ACT.dvGui = async (f) => {
+    const box = document.getElementById("dvMsg"), b = f.querySelector("button"), sdt = f.sdt.value.trim();
+    const loi = !f.ten.value.trim() ? "Ba mẹ vui lòng nhập họ tên." : !/^(\+?84|0)\d{9}$/.test(sdt.replace(/[\s.\-()]/g, "")) ? "Số điện thoại chưa đúng (10 số, bắt đầu bằng 0)." : !f.dongy.checked ? "Ba mẹ vui lòng tích ô đồng ý để cô liên hệ." : "";
+    if (loi) { box.innerHTML = errBox(loi); return; }
+    b.disabled = true; b.textContent = "Đang gửi…";
+    try {
+      await api("public_gui_dau_vao", { p_ma: DV.ma, p: { ten: f.ten.value.trim(), sdt, ten_con: f.ten_con.value.trim(), dong_y: true, web: f.web.value } }, false);
+      f.innerHTML = `<div class="pub-ok">${ic("check")}<h3>Cảm ơn ba mẹ!</h3><p>Cô đã nhận kết quả của con và sẽ gọi lại tư vấn sớm nhất.</p></div>`;
+    } catch (e) { box.innerHTML = errBox(e); b.disabled = false; b.textContent = "Gửi cho cô"; }
+  };
 }
 
 const KHOI_THU = { tieu_hoc: ["smile", "Tiểu học", "Lớp 2 – Lớp 5"], thcs: ["book", "THCS", "Lớp 6 – Lớp 9"] };
@@ -703,6 +783,6 @@ function thuKetQua(khung, khoi, r) {
 
 function pubRoute(key) {
   const R = { "trang-chu": pubHome, "gioi-thieu": pubAbout, "chuong-trinh": pubProgram, "hoat-dong": pubActivities,
-    "thanh-tich": pubAwards, "lien-he": pubContact, "dang-ky-tu-van": pubTrial, "dang-ky-hoc-thu": pubTrial, "kiem-tra-thu": pubTest };
+    "thanh-tich": pubAwards, "lien-he": pubContact, "dang-ky-tu-van": pubTrial, "dang-ky-hoc-thu": pubTrial, "kiem-tra-thu": pubTest, "kiem-tra-dau-vao": pubDauVao };
   return R[key];
 }

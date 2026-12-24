@@ -52,7 +52,7 @@ async function tBuoiHoc(query) {
       <button class="btn btn-sm btn-ghost" data-act="bhGia">💲 Đơn giá theo khối</button>
     </div>
     <div class="bh-chu-thich"><span><button class="bh-o c" tabindex="-1">✓</button> có mặt</span><span><button class="bh-o v" tabindex="-1">✗</button> vắng</span>
-      <span><button class="bh-o" tabindex="-1">·</button> chưa ghi</span><span><button class="bh-o c s" tabindex="-1">✓</button> cô đã sửa tay</span>
+      <span><button class="bh-o v" tabindex="-1">P</button> phụ huynh báo nghỉ</span><span><button class="bh-o" tabindex="-1">·</button> chưa ghi</span><span><button class="bh-o c s" tabindex="-1">✓</button> cô đã sửa tay</span>
       <span>Bấm ô để đổi: trống → ✓ → ✗ → trống. Bấm ngày ở đầu cột để xoá buổi.</span></div>
     <div id="bhKhung">${spinner()}</div>`;
   ACT["ch:bhLop"] = (el) => { BH.cls = el.value; bhVe(); };
@@ -74,8 +74,12 @@ async function bhVe() {
   const k = document.getElementById("bhKhung");
   if (!k) return;
   k.innerHTML = spinner();
-  try { BH.d = await api("t_buoi_hoc", { p: { class_id: Number(BH.cls), thang: BH.thang } }); }
-  catch (e) { k.innerHTML = errBox(e); return; }
+  const [y, m] = BH.thang.split("-").map(Number);
+  try {
+    const [d, v] = await Promise.all([api("t_buoi_hoc", { p: { class_id: Number(BH.cls), thang: BH.thang } }),
+      api("t_ds_bao_vang", { p: { class_id: Number(BH.cls), tu: BH.thang + "-01", den: `${BH.thang}-${pad(new Date(y, m, 0).getDate())}` } }).catch(() => ({ ds: [] }))]);
+    BH.d = d; BH.vang = v.ds; BH.phep = {}; v.ds.forEach((x) => { BH.phep[x.user_id + "|" + x.ngay] = x.ly_do; }); BH.homNay = v.hom_nay;
+  } catch (e) { k.innerHTML = errBox(e); return; }
   bhBang();
 }
 
@@ -92,12 +96,13 @@ function bhBang() {
   const demNgay = (n) => d.hs.filter((h) => h.o[n] && h.o[n].c).length;
   k.innerHTML = `${chot ? `<div class="bh-chot">🔒 <b>Tháng ${esc(BH.thang.slice(5))}/${esc(BH.thang.slice(0, 4))} đã chốt đối soát</b> (${esc(d.chot.chot_boi || "")}, ${fmtDT(d.chot.chot_luc)}). Không sửa được điểm danh tháng này — bấm «Mở chốt» nếu cần sửa.</div>` : ""}
     ${d.ngay.length ? "" : '<div class="alert alert-warn">Tháng này lớp chưa có buổi nào. Webcam chưa gửi điểm danh, hoặc bấm «＋ Thêm buổi».</div>'}
+    ${(BH.vang || []).some((x) => x.ngay >= BH.homNay) ? `<div class="bh-chot" style="background:#eef4ff;border-color:#b9cdfa"><b>🙋 Phụ huynh báo nghỉ sắp tới</b>${BH.vang.filter((x) => x.ngay >= BH.homNay).map((x) => `<div class="small"><b>${ngayVN(x.ngay)}</b> · ${esc(x.ma_hs)} ${esc(x.ho_ten)}: ${esc(x.ly_do)}</div>`).join("")}</div>` : ""}
     <div class="bh-bang"><table><thead><tr><th class="bh-ten">Học sinh (${hs.length})</th>
       ${d.ngay.map((n) => { const x = bhNgayNgan(n); return `<th class="bh-ngay" data-act="bhNgay" data-n="${esc(n)}" title="Bấm để xoá buổi này">${x.dm}<small>${x.thu}</small></th>`; }).join("")}
       <th>Có mặt</th></tr></thead><tbody>
       ${hs.map((h) => `<tr><td class="bh-ten" title="${esc(h.ho_ten)}"><b>${esc(h.ma_hs)}</b> ${esc(h.ho_ten || "")}${h.dang_hoc ? "" : ' <span class="faint small">(đã chuyển lớp)</span>'}</td>
-        ${d.ngay.map((n) => { const o = h.o[n]; const cls = o ? (o.c ? "c" : "v") : ""; return `<td><button class="bh-o ${cls} ${o && o.s ? "s" : ""}" data-act="bhO" data-u="${h.user_id}" data-n="${esc(n)}" ${chot ? "disabled" : ""}
-            title="${o ? (o.c ? "Có mặt" : "Vắng") + (o.g ? " · đến " + esc(o.g) : "") + (o.s ? " · cô đã sửa tay" : "") : "Chưa ghi"}" aria-label="${esc(h.ma_hs)} ngày ${esc(n)}">${o ? (o.c ? "✓" : "✗") : "·"}</button></td>`; }).join("")}
+        ${d.ngay.map((n) => { const o = h.o[n]; const cls = o ? (o.c ? "c" : "v") : "", ph = BH.phep && BH.phep[h.user_id + "|" + n]; return `<td><button class="bh-o ${cls} ${o && o.s ? "s" : ""}" data-act="bhO" data-u="${h.user_id}" data-n="${esc(n)}" ${chot ? "disabled" : ""}
+            title="${o ? (o.c ? "Có mặt" : "Vắng") + (o.g ? " · đến " + esc(o.g) : "") + (o.s ? " · cô đã sửa tay" : "") : "Chưa ghi"}${ph ? " · Phụ huynh báo nghỉ: " + esc(ph) : ""}" aria-label="${esc(h.ma_hs)} ngày ${esc(n)}">${o && o.c ? "✓" : ph ? "P" : o ? "✗" : "·"}</button></td>`; }).join("")}
         <td class="bh-tong">${h.co_mat}</td></tr>`).join("")}
       </tbody><tfoot><tr><th class="bh-ten">Số em có mặt</th>${d.ngay.map((n) => `<th>${demNgay(n)}</th>`).join("")}<th>${d.ngay.length} buổi</th></tr></tfoot></table></div>
     <p class="small muted">Số buổi học phí = số ngày có mặt trong tháng (tự tính). Ô có chấm cam là cô đã sửa tay — phần mềm điểm danh gửi lại cũng không ghi đè.</p>`;

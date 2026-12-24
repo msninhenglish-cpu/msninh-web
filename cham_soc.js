@@ -52,7 +52,7 @@ function csDien(ma, r, them) {
     ten_hs: r.ho_ten, ma_hs: r.ma_hs, lop: r.lop || "", link: location.origin, thang: csThang(th),
     so_buoi: hp.so_buoi ?? "?", so_tien: hp.thanh_tien === null || hp.thanh_tien === undefined ? "?" : tien(hp.thanh_tien),
     ngan_hang: nh.ten || "", stk: nh.so || "", chu_tk: nh.chu || "",
-    noi_dung_ck: `Hoc phi ${boDau(r.ho_ten)} - Thang ${Number(String(th).slice(5))}/${String(th).slice(0, 4)}`,
+    noi_dung_ck: noiDungCK(r.ma_hs, r.ho_ten, [String(th)]),
     han: them.han || CS.han || "", so_bai: chuaNop.length, ten_bai: chuaNop.map((b) => b.ten).join(", "),
     han_bai: chuaNop.length && chuaNop[0].han_nop ? ` (hạn sớm nhất ${ngayVN(chuaNop[0].han_nop)})` : "",
     ngay: r.vang_gan && r.vang_gan.length ? nxNgay(r.vang_gan[0]) + "/" + String(r.vang_gan[0]).slice(0, 4) : "",
@@ -148,8 +148,7 @@ async function csQuanTam() {
 }
 
 function csTaiPhieuAnh() {
-  if (window.phieuAnh) return Promise.resolve();
-  return new Promise((ok, loi) => { const s = document.createElement("script"); s.src = "phieu_anh.js?v=1"; s.onload = ok; s.onerror = () => loi(new Error("Không tải được bộ vẽ phiếu ảnh.")); document.head.appendChild(s); });
+  return taiTep("phieu_anh.js?v=2");
 }
 const CS_CO_CHEP_ANH = typeof ClipboardItem !== "undefined" && !!(navigator.clipboard && navigator.clipboard.write);
 // Chep anh phieu vao clipboard (giu cu chi bam bang ClipboardItem nhan Promise). Khong ho tro -> tai anh xuong.

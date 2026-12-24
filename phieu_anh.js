@@ -97,6 +97,18 @@
     if (ghiChu) { x.textAlign = "center"; x.font = F(32, false); x.fillStyle = NAU_NHAT; x.fillText(ghiChu, W / 2, y + kich + 60); }
     return y + kich + (ghiChu ? 90 : 40) + 24;
   }
+  // Bieu do diem tung bai (1 duong, thang 0-10)
+  function bieuDo(x, y, tieuDe, ds) {
+    const cao = 430, T = y + 120, D = y + cao - 70, L = 130, R = W - 140, X = (i) => L + (i * (R - L)) / (ds.length - 1), Y = (v) => D - (v * (D - T)) / 10;
+    rr(x, 50, y, W - 100, cao, 40, "white");
+    x.textAlign = "left"; x.font = F(44); x.fillStyle = NAU; x.fillText(tieuDe, 100, y + 58);
+    for (const v of [0, 5, 10]) { x.strokeStyle = "rgb(235,228,215)"; x.lineWidth = 2; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(R, Y(v)); x.stroke(); x.textAlign = "right"; x.font = F(28, false); x.fillStyle = NAU_NHAT; x.fillText(String(v), L - 16, Y(v)); }
+    x.strokeStyle = "rgb(58,85,216)"; x.lineWidth = 6; x.lineJoin = "round"; x.beginPath(); ds.forEach((d, i) => (i ? x.lineTo(X(i), Y(d.diem)) : x.moveTo(X(i), Y(d.diem)))); x.stroke();
+    ds.forEach((d, i) => { x.beginPath(); x.arc(X(i), Y(d.diem), 11, 0, 7); x.fillStyle = "rgb(58,85,216)"; x.fill(); x.lineWidth = 4; x.strokeStyle = "white"; x.stroke(); });
+    const c = ds[ds.length - 1]; x.textAlign = "left"; x.font = F(34); x.fillStyle = CHU; x.fillText(so(c.diem), R + 20, Y(c.diem));
+    x.font = F(28, false); x.fillStyle = NAU_NHAT; x.fillText(nxNgay(ds[0].ngay), L, D + 36); x.textAlign = "right"; x.fillText(nxNgay(c.ngay), R, D + 36);
+    return y + cao + 24;
+  }
   function chanTrang(c, y) {
     const cao = y + 10 + 120, ra = document.createElement("canvas"); ra.width = W; ra.height = cao;
     const x = ra.getContext("2d"); x.drawImage(c, 0, 0);
@@ -121,9 +133,11 @@
       if (hp.da_dong) y = muc(x, y, "✅", "Đã đóng học phí", ["Trung tâm đã nhận học phí " + thang.toLowerCase() + ". Cảm ơn ba mẹ!"], MAU[2]);
       else {
         y = muc(x, y, "💳", "Thông tin chuyển khoản", [`Ngân hàng: ${nh.ten || ""}`, `Số tài khoản: ${nh.so || ""}`, `Chủ tài khoản: ${nh.chu || ""}`,
-          `Nội dung: Hoc phi ${boDau(r.ho_ten)} - Thang ${Number(String(th).slice(5))}/${String(th).slice(0, 4)}`].concat(han ? [`Hạn đóng: trước ${han}`] : []), MAU[5]);
-        const qr = nh.qr ? await tai(nh.qr) : null;
-        if (qr) y = anhGiua(x, y, qr, 420, "Quét mã để chuyển khoản");
+          `Nội dung: ${noiDungCK(r.ma_hs, r.ho_ten, [String(th)])}`].concat(han ? [`Hạn đóng: trước ${han}`] : []), MAU[5]);
+        let qr = null;   // QR co san so tien + noi dung; khong co so tien thi dung ma cu
+        if (nh.bin && hp.thanh_tien > 0) { try { await taiTep("qr.js?v=1"); qr = qrCanvas(vietQR(nh, hp.thanh_tien, noiDungCK(r.ma_hs, r.ho_ten, [String(th)])), 480); } catch (e) { qr = null; } }
+        if (qr) y = anhGiua(x, y, qr, 480, "Quét mã: đã điền sẵn số tiền, nội dung");
+        else { qr = nh.qr ? await tai(nh.qr) : null; if (qr) y = anhGiua(x, y, qr, 420, "Quét mã để chuyển khoản"); }
       }
       y = muc(x, y, "📱", "Xem chi tiết trên điện thoại", [`msninh.vn → đăng nhập bằng mã ${r.ma_hs} → mục «Học phí»`], MAU[4]);
       return chanTrang(c, y);
@@ -157,9 +171,11 @@
       let y = theTen(x, 330, r.ho_ten, `${lopTen(r.lop)}  ·  ${thang}`);
       y = hangO(x, y, [["Điểm TB các bài", so(b.diem_tb), MAU[0]], ["Có mặt", `${dd.co_mat || 0} buổi`, MAU[2]], ["Vắng", `${dd.vang || 0} buổi`, MAU[3]]]
         .concat(hp ? [["Học phí", hp.da_dong ? "Đã đóng" : tien(hp.thanh_tien), MAU[1]]] : []));
-      const NG = { omr: "Phiếu chấm", tu_vung: "Từ vựng", online: "Bài online", mieng: "Kiểm tra nói" };
+      if (b.sao || b.on_xong) y = hangO(x, y, [["Sao chăm học", `${b.sao || 0}`, MAU[5]], ["Số ngày tự học", `${b.ngay_hoc || 0}`, MAU[4]], ["Câu sai đã sửa", `${b.on_xong || 0}`, MAU[1]]], 160);
+      if ((b.bieu_do || []).length > 1) y = bieuDo(x, y, "Điểm từng bài trong tháng", b.bieu_do);
+      const NG = { omr: "Phiếu chấm", tu_vung: "Từ vựng", online: "Bài online", mieng: "Kiểm tra nói", noi: "Bài nói" };
       const diem = Object.entries(b.diem || {});
-      y = muc(x, y, "🏆", "Điểm theo loại bài", diem.length ? diem.map(([k, v]) => `• ${NG[k] || k}: ${k === "mieng" ? so(v.tb) + " sao" : so(v.tb) + " điểm"} (${v.so_bai} bài)`) : ["• Tháng này con chưa có bài làm."], MAU[1]);
+      y = muc(x, y, "🏆", "Điểm theo loại bài", diem.length ? diem.map(([k, v]) => `• ${NG[k] || k}: ${k === "mieng" || k === "noi" ? so(v.tb) + " sao" : so(v.tb) + " điểm"} (${v.so_bai} bài)`) .concat(bcSoSanh(b) ? ["• " + bcSoSanh(b).replace("📈 ", "")] : []) : ["• Tháng này con chưa có bài làm."], MAU[1]);
       const nx = (b.nhan_xet_tuan || []).filter((n) => n.cong_khai !== false);
       if (nx.length) y = muc(x, y, "💌", "Nhận xét các tuần", nx.flatMap((n) => [`• Tuần ${nxNgay(n.tuan_tu)}: ${n.noi_dung && n.noi_dung.thai_do === "can_co_gang" ? "cần cố gắng" : "thái độ tốt"}`].concat(n.noi_dung && n.noi_dung.nhan_xet ? [["   " + n.noi_dung.nhan_xet]] : [])), MAU[5]);
       y = muc(x, y, "📱", "Xem đầy đủ trên điện thoại", [`msninh.vn → đăng nhập bằng mã ${r.ma_hs} → mục «Nhận xét»`], MAU[4]);
