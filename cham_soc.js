@@ -36,7 +36,8 @@ function csTomTatBc(b) {
   if (!b) return "";
   const dd = b.diem_danh || {}, hp = b.hoc_phi, dong = [];
   dong.push("• Điểm trung bình các bài: " + (b.diem_tb === null || b.diem_tb === undefined ? "chưa có" : fmtScore(b.diem_tb)));
-  dong.push(`• Đi học: ${dd.co_mat || 0} buổi có mặt, ${dd.vang || 0} buổi vắng`);
+  if (bcCoDD(b)) dong.push(`• Đi học: ${dd.co_mat || 0} buổi có mặt, ${dd.vang || 0} buổi vắng`);
+  else if (bcSoBuoi(b) !== null) dong.push(`• Số buổi học: ${bcSoBuoi(b)}`);
   if (hp) dong.push("• Học phí: " + (hp.da_dong ? "đã đóng" : tien(hp.thanh_tien) + " (chưa đóng)"));
   if ((b.nhan_xet_tuan || []).length) dong.push(`• ${b.nhan_xet_tuan.length} phiếu nhận xét tuần`);
   return dong.join("\n");
@@ -148,7 +149,7 @@ async function csQuanTam() {
 }
 
 function csTaiPhieuAnh() {
-  return taiTep("phieu_anh.js?v=2");
+  return taiTep("phieu_anh.js?v=3");
 }
 const CS_CO_CHEP_ANH = typeof ClipboardItem !== "undefined" && !!(navigator.clipboard && navigator.clipboard.write);
 // Chep anh phieu vao clipboard (giu cu chi bam bang ClipboardItem nhan Promise). Khong ho tro -> tai anh xuong.

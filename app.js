@@ -340,7 +340,7 @@ function moChamSoc(query) {
   if (window.tChamSoc) return tChamSoc(query);
   app.innerHTML = tShell("chamsoc", spinner());
   const s = document.createElement("script");
-  s.src = "cham_soc.js?v=4";
+  s.src = "cham_soc.js?v=5";
   s.onload = () => tChamSoc(query);
   s.onerror = () => { app.querySelector("main").innerHTML = errBox("Không tải được trang. Kiểm tra mạng rồi thử lại."); };
   document.head.appendChild(s);
@@ -1726,6 +1726,9 @@ function bcBieuDo(ds) {
     <text x="${W - R + 9}" y="${Y(cuoi.diem) + 5}" font-size="15" font-weight="700" fill="#1f2a44">${fmtScore(cuoi.diem)}</text>
     <text x="${L}" y="${H - 8}" font-size="13" fill="#6b7694">${nxNgay(ds[0].ngay)}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="13" fill="#6b7694">${nxNgay(cuoi.ngay)}</text></svg>`;
 }
+// Thang chua ghi diem danh tren web: khong bao «0 buoi co mat» (phu huynh thac mac), lay so buoi hoc tu hoc phi
+function bcCoDD(b) { const dd = b.diem_danh || {}; return !!((dd.co_mat || 0) + (dd.vang || 0)); }
+function bcSoBuoi(b) { const n = b.hoc_phi && b.hoc_phi.so_buoi; return n === null || n === undefined ? null : n; }
 // «Tang 0,8 diem so voi thang truoc»
 function bcSoSanh(b) {
   if (b.diem_tb == null || b.diem_tb_truoc == null) return "";
@@ -1739,8 +1742,8 @@ function bcTheHtml(b, tieuDe) {
     <h3 style="margin:0">${tieuDe ? esc(tieuDe) + " · " : ""}Báo cáo ${esc(thangVN(b.thang).toLowerCase())}</h3>
     <div class="nx-so">
       <div><b class="score ${b.diem_tb === null || b.diem_tb === undefined ? "" : scoreCls(b.diem_tb)}">${b.diem_tb === null || b.diem_tb === undefined ? "—" : fmtScore(b.diem_tb)}</b><span>điểm TB các bài</span></div>
-      <div><b>${dd.co_mat || 0}</b><span>buổi có mặt</span></div>
-      <div><b style="${dd.vang ? "color:var(--bad)" : ""}">${dd.vang || 0}</b><span>buổi vắng${dd.co_phep ? ` (${dd.co_phep} có phép)` : ""}</span></div>
+      <div><b>${bcCoDD(b) ? dd.co_mat || 0 : bcSoBuoi(b) ?? "—"}</b><span>${bcCoDD(b) ? "buổi có mặt" : "buổi học"}</span></div>
+      <div><b style="${dd.vang ? "color:var(--bad)" : ""}">${bcCoDD(b) ? dd.vang || 0 : "—"}</b><span>buổi vắng${dd.co_phep ? ` (${dd.co_phep} có phép)` : ""}</span></div>
       ${hp ? `<div><b style="font-size:16px">${hp.da_dong ? "✓ Đã đóng" : tien(hp.thanh_tien)}</b><span>học phí${hp.so_buoi !== null && hp.so_buoi !== undefined ? " · " + hp.so_buoi + " buổi" : ""}</span></div>` : ""}</div>
     ${bcSoSanh(b) ? `<p class="small" style="margin:8px 0 0">${bcSoSanh(b)}</p>` : ""}${b.sao || b.on_xong ? `<p class="small" style="margin:6px 0 0">⭐ ${b.sao || 0} sao chăm học · tự học ${b.ngay_hoc || 0} ngày${b.on_xong ? ` · sửa xong ${b.on_xong} câu sai` : ""}</p>` : ""}
     ${bcBieuDo(b.bieu_do)}
@@ -1771,7 +1774,7 @@ function sNhanXet() {
     ACT.bcAnh = (b) => busy(b, async () => {
       if (!bc) return;
       try {
-        await taiTep("phieu_anh.js?v=2");
+        await taiTep("phieu_anh.js?v=3");
         const bl = await phieuAnh.vePhieu("bao_cao_thang", { ho_ten: d.user.name, lop: d.user.class_name, ma_hs: d.user.code, bao_cao: bc }, th), u = URL.createObjectURL(bl);
         openSheet(`<h2>🖼 Báo cáo ${esc(thangVN(th).toLowerCase())}</h2><p class="small muted">Nhấn giữ vào ảnh để lưu hoặc gửi đi, hoặc bấm nút bên dưới.</p><img src="${u}" alt="Ảnh báo cáo tháng" style="width:100%;border-radius:12px"><a class="btn btn-gold btn-block" style="margin-top:10px" href="${u}" download="bao_cao_${esc(d.user.code)}_${th}.png">⬇ Tải ảnh</a>`);
       } catch (e) { toast(e.message, 4000); }

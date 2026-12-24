@@ -169,7 +169,7 @@
       const b = r.bao_cao || {}; const dd = b.diem_danh || {}, hp = b.hoc_phi;
       const { c, x } = khung("Báo cáo " + thang.toLowerCase());
       let y = theTen(x, 330, r.ho_ten, `${lopTen(r.lop)}  ·  ${thang}`);
-      y = hangO(x, y, [["Điểm TB các bài", so(b.diem_tb), MAU[0]], ["Có mặt", `${dd.co_mat || 0} buổi`, MAU[2]], ["Vắng", `${dd.vang || 0} buổi`, MAU[3]]]
+      y = hangO(x, y, [["Điểm TB các bài", so(b.diem_tb), MAU[0]], ...(bcCoDD(b) ? [["Có mặt", `${dd.co_mat || 0} buổi`, MAU[2]], ["Vắng", `${dd.vang || 0} buổi`, MAU[3]]] : bcSoBuoi(b) !== null ? [["Số buổi học", `${bcSoBuoi(b)} buổi`, MAU[2]]] : [])]
         .concat(hp ? [["Học phí", hp.da_dong ? "Đã đóng" : tien(hp.thanh_tien), MAU[1]]] : []));
       if (b.sao || b.on_xong) y = hangO(x, y, [["Sao chăm học", `${b.sao || 0}`, MAU[5]], ["Số ngày tự học", `${b.ngay_hoc || 0}`, MAU[4]], ["Câu sai đã sửa", `${b.on_xong || 0}`, MAU[1]]], 160);
       if ((b.bieu_do || []).length > 1) y = bieuDo(x, y, "Điểm từng bài trong tháng", b.bieu_do);
