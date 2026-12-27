@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Vẽ và tô màu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:BVN;src:url(font.woff2) format("woff2");font-weight:400 900}
+:root{--ink:#17352a;--kem:#fffaf0;--vang:#ffd43b;--nen:#8ed3c4;--nen2:#5fb3a4;--do:#e8503a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--nen);color:var(--ink);font:700 20px/1.2 BVN,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #1b62c4;outline-offset:2px}
+[hidden]{display:none!important}
+.tron{width:68px;height:68px;border-radius:50%;background:var(--kem);display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.2);flex:none}
+.tron:active{transform:translateY(3px)}.tron svg{width:36px;height:36px}.tron.vg{background:var(--vang);box-shadow:0 5px 0 #c79300}
+.man{position:fixed;inset:0}
+/* chon */
+#nha{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:26px;align-items:center;justify-items:center;align-content:center}
+#nha button{background:var(--kem);border-radius:40px;box-shadow:0 9px 0 var(--nen2);width:100%;max-width:310px;padding:20px;display:grid;gap:12px;justify-items:center;font-size:26px}
+#nha svg{width:100%;height:min(42vh,230px)}
+#kho{display:flex;flex-direction:column}
+.tren{display:flex;gap:14px;align-items:center;padding:12px 16px;flex:none}.tren b{font-size:26px}
+.cap{display:flex;gap:10px;margin-left:auto}.cap button{min-width:84px;height:62px;border-radius:24px;background:rgba(255,250,240,.6);display:grid;place-items:center;padding:0 12px}.cap button.co{background:var(--kem);box-shadow:0 5px 0 var(--nen2)}.cap button.khoa{opacity:.5}
+.cap svg{height:26px}
+.luoi{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:6px 18px 24px;align-content:center}
+.luoi.tran{align-content:start}
+.luoi button{background:#fff;border-radius:28px;box-shadow:0 7px 0 var(--nen2);padding:10px;position:relative;aspect-ratio:.92;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;justify-items:center;touch-action:pan-y}
+.luoi svg,.luoi img{width:100%;height:100%;object-fit:contain}.luoi .xong{position:absolute;right:-6px;top:-8px;width:50px;height:50px}
+.luoi button.anh{aspect-ratio:1.5;display:block}
+/* ban ve */
+.ban{display:grid;grid-template-columns:84px minmax(0,1fr) 190px;gap:12px;padding:12px}
+.cotr{display:flex;flex-direction:column;gap:12px;align-items:center;min-height:0}
+.giay{background:#fff;border-radius:30px;box-shadow:0 7px 0 var(--nen2);position:relative;overflow:hidden;min-height:0;touch-action:none}
+.giay>svg,.giay>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.mau{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,minmax(0,1fr));gap:8px;min-height:0;height:100%}
+.mau button{position:relative;display:grid;place-items:center;border-radius:20px}.mau button svg{width:100%;height:100%;transition:transform .15s}
+.mau button.chon{background:var(--kem);box-shadow:0 4px 0 var(--nen2)}.mau button.chon svg{transform:scale(1.12) rotate(-6deg)}
+.co{stroke-linejoin:round}
+.o{fill:#fff;stroke:#17352a;stroke-width:5;stroke-linejoin:round;transition:fill .18s}
+.n{fill:none;stroke:#17352a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.d{fill:#17352a;stroke:none;pointer-events:none}.t{fill:#fff;stroke:none;pointer-events:none}
+.om .o{stroke:#cfc6b4;stroke-width:.3}.om .k,.nt{pointer-events:none}.nt{fill:none;stroke:#17352a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nt [data-d]{fill:#17352a}
+.cham{fill:none;stroke:#b9c9c1;stroke-linecap:round;stroke-linejoin:round}.luoi.netm{grid-template-columns:repeat(6,1fr);align-content:start}.luoi.netm button{border-radius:22px;padding:8px;font-size:15px;aspect-ratio:1}
+.nhay{animation:nh .35s}.om .nhay{animation:none}@keyframes nh{50%{stroke-width:11}}
+.co2{width:68px;height:52px;border-radius:20px;background:rgba(255,250,240,.6);display:grid;place-items:center;flex:none}.co2.chon{background:var(--kem);box-shadow:0 4px 0 var(--nen2)}.co2 svg{width:38px;height:38px}
+#ve .ban{height:100%}#ve .cotr{gap:7px}#ve .cotr .tron{width:58px;height:58px}#ve .cotr .co2{height:auto;flex:1 1 0;max-height:54px}
+#mung{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}#mung svg{width:46vh;animation:bung 1.9s forwards}@keyframes bung{0%{transform:scale(0) rotate(-40deg)}30%{transform:scale(1.15)}75%{transform:scale(1);opacity:1}100%{transform:scale(1.3);opacity:0}}
+@media(orientation:portrait){#nha{grid-template-columns:1fr;gap:16px}#nha svg{height:19vh}.luoi{grid-template-columns:1fr 1fr;align-content:start}.cap button{min-width:56px}.tren b{display:none}
+.ban{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) 150px}.cotr{flex-direction:row;flex-wrap:wrap}.mau{grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr}#ve .cotr .co2{flex:0 0 52px;height:52px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media(max-height:570px) and (orientation:landscape){#ve .cotr{gap:5px}#ve .cotr .tron{width:50px;height:50px}#ve .cotr .co2 svg{height:26px}#ve .cotr .co2{min-height:0}}
+html{-webkit-text-size-adjust:100%}body{-webkit-touch-callout:none}</style></head><body>
+<main id="nha" class="man"></main>
+<main id="kho" class="man" hidden><div class="tren"><button class="tron" data-ve="nha" aria-label="Quay lại"></button><b id="tenkho"></b><div class="cap" id="cap"></div></div><div class="luoi" id="luoi"></div></main>
+<main id="to" class="man ban" hidden><div class="cotr"><button class="tron" id="tove" aria-label="Quay lại"></button><button class="tron" id="tolui" aria-label="Lùi một bước"></button><button class="tron" id="toxoa" aria-label="Tô lại từ đầu"></button><button class="tron vg" id="totiep" aria-label="Hình tiếp theo"></button></div><div class="giay" id="togiay"></div><div class="mau" id="tomau"></div></main>
+<main id="ve" class="man ban" hidden><div class="cotr" id="vetool"></div><div class="giay" id="vegiay"><svg id="mauve" viewBox="0 0 600 400" aria-hidden="true"></svg><canvas id="cv"></canvas></div><div class="mau" id="vemau"></div></main>
+<div id="xem" class="man" hidden style="background:var(--nen);padding:16px;display:grid;grid-template-columns:84px minmax(0,1fr)"><div class="cotr"><button class="tron" id="xemve" aria-label="Quay lại"></button></div><div class="giay"><img id="xemanh" alt="Tranh con đã vẽ" style="width:100%;height:100%;object-fit:contain"></div></div>
+<script src="tranh_them.js"></script>
+<script>
+{
+const AM=/*AMMAU*/{};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const MAU=[['red','màu đỏ','#e5342b'],['orange','màu cam','#ff8a1c'],['yellow','màu vàng','#ffd21f'],['green','màu xanh lá','#39b058'],['blue','màu xanh dương','#2b82e6'],['purple','màu tím','#9350cc'],['pink','màu hồng','#ff8fc0'],['brown','màu nâu','#93603a'],['black','màu đen','#2b2b2b'],['white','màu trắng','#ffffff']];
+/* ---- HINH: deu tu ve. o = o to mau, n = net, d = cham den ---- */
+const nhon=(x,y,R,r,n,q=0)=>[...Array(n*2)].map((_,i)=>{const a=Math.PI*i/n-Math.PI/2+q,k=i%2?r:R;return (x+k*Math.cos(a)).toFixed(1)+','+(y+k*Math.sin(a)).toFixed(1)}).join(' ');
+const o=(d,x='')=>`<path class="o" d="${d}" ${x}/>`,c=(x,y,r)=>`<circle class="o" cx="${x}" cy="${y}" r="${r}"/>`,e=(x,y,a,b,q=0)=>`<ellipse class="o" cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${q} ${x} ${y})"/>`,h=(x,y,w,l,r=8)=>`<rect class="o" x="${x}" y="${y}" width="${w}" height="${l}" rx="${r}"/>`,g=p=>`<polygon class="o" points="${p}"/>`,n=d=>`<path class="n" d="${d}"/>`;
+const mat=(x1,x2,y,r=9)=>[x1,x2].map(x=>`<circle class="d" cx="${x}" cy="${y}" r="${r}"/><circle class="t" cx="${x+r*.3}" cy="${y-r*.35}" r="${r*.32}"/>`).join('');
+const HINH=[
+[['bong','Bóng bay',n('M200 300q-34 34-4 62t-8 34')+e(200,158,112,130)+o('M200 286l-26 30h52z')+n('M140 110q12-34 46-42')],
+ ['troi','Mặt trời',g(nhon(200,200,190,128,10))+c(200,200,108)+mat(164,236,184,12)+n('M158 226q42 46 84 0')],
+ ['tao','Quả táo',o('M200 128c-52-44-146-18-146 78 0 92 62 168 108 168 18 0 24-10 38-10s20 10 38 10c46 0 108-76 108-168 0-96-94-122-146-78z')+o('M206 96c8-58 62-76 108-62-6 50-60 76-108 62z')+n('M200 128q-2-46-24-78')+mat(160,240,226,11)+n('M176 260q24 24 48 0')],
+ ['ca','Con cá',o('M286 200l96-82q-22 82 0 164z')+o('M140 112q50-74 116-48 4 40-6 66z')+e(172,204,144,104)+`<circle class="d" cx="104" cy="178" r="13"/><circle class="t" cx="108" cy="173" r="4.500"/>`+n('M66 238q32 18 54-6M182 160q34 44 0 88M228 168q24 36 0 72')],
+ ['banhchung','Bánh chưng',h(56,56,288,288,20)+h(120,56,30,288,0)+h(250,56,30,288,0)+h(56,120,288,30,0)+h(56,250,288,30,0)+mat(180,220,192,9)+n('M184 212q16 16 32 0')],
+ ['lixi','Lì xì',h(96,30,208,340,16)+o('M96 46q0-16 16-16h176q16 0 16 16L200 138z')+c(200,236,64)+g(nhon(200,236,46,20,5))],
+ ['hoamai','Hoa mai',[0,72,144,216,288].map(q=>`<ellipse class="o" cx="200" cy="106" rx="58" ry="76" transform="rotate(${q} 200 200)"/>`).join('')+c(200,200,46)+mat(184,216,194,7)+n('M186 210q14 14 28 0')],
+ ['denlong','Đèn lồng',n('M200 20v34M200 330v50M176 336v40M224 336v40')+h(150,54,100,26,8)+e(200,192,140,112)+e(200,192,76,112)+h(150,304,100,26,8)+mat(178,222,186,9)+n('M182 212q18 18 36 0')]],
+[['nha','Ngôi nhà',h(268,62,44,100,4)+h(74,190,252,178,4)+o('M200 44L38 196h324z')+o('M166 368v-92q0-34 34-34t34 34v92z')+h(94,232,54,54,6)+h(252,232,54,54,6)+n('M121 232v54M94 259h54M279 232v54M252 259h54')+`<circle class="d" cx="220" cy="310" r="5"/>`],
+ ['buom','Con bướm',o('M192 176C150 40 22 40 34 138c6 54 94 76 158 56z')+o('M208 176C250 40 378 40 366 138c-6 54-94 76-158 56z')+o('M192 206C110 196 54 248 74 306c24 58 106 26 118-66z')+o('M208 206c82-10 138 42 118 100-24 58-106 26-118-66z')+c(102,124,28)+c(298,124,28)+e(200,212,20,88)+c(200,112,28)+n('M188 88q-8-36-36-42M212 88q8-36 36-42')+mat(190,211,110,5)+n('M191 122q9 8 18 0')],
+ ['oto','Ô tô',o('M100 190l42-82q8-14 24-14h98q16 0 26 14l46 82z')+o('M126 184l32-62q4-6 12-6h24v68z')+o('M212 116h48q8 0 14 8l36 60h-98z')+o('M58 188h292q26 0 26 28v54q0 14-14 14H40q-16 0-16-16v-40q0-40 34-40z')+c(112,288,44)+c(292,288,44)+c(112,288,17)+c(292,288,17)+e(356,220,14,18)+n('M214 216h26')],
+ ['kem','Cây kem',o('M122 232h156l-78 158z')+n('M146 274l70 80M172 236l66 76M254 274l-70 80M228 236l-66 76')+c(140,186,60)+c(260,186,60)+c(200,116,64)+c(200,42,24)+n('M204 18q8-12 26-12')+mat(182,218,112,7)+n('M188 130q12 12 24 0')]],
+[['meo','Con mèo',o('M292 330c74 8 84-70 44-96-18-10-36 10-20 24 16 18-2 42-34 34z')+e(200,304,94,82)+e(200,318,50,54)+e(148,376,36,18)+e(252,376,36,18)+o('M104 108L92 22l74 46z')+o('M296 108l12-86-74 46z')+e(200,142,114,94)+o('M200 232l-50-22v46z')+o('M200 232l50-22v46z')+c(200,232,14)+mat(156,244,134,13)+n('M190 162l10 8 10-8M200 170q-12 18-28 8M200 170q12 18 28 8M60 148l48 8M64 182l46-8M340 148l-48 8M336 182l-46-8')],
+ ['hoa','Chậu hoa',n('M200 210v96')+o('M200 284c-30-50-76-46-94-26 18 34 56 44 94 26z')+o('M200 284c30-50 76-46 94-26-18 34-56 44-94 26z')+[0,60,120,180,240,300].map(q=>`<ellipse class="o" cx="200" cy="66" rx="33" ry="46" transform="rotate(${q} 200 124)"/>`).join('')+c(200,124,38)+o('M138 324h124l-16 70h-92z')+h(122,298,156,32,8)+mat(188,212,119,5.5)+n('M190 133q10 9 20 0')],
+ ['tenlua','Tên lửa',o('M164 290q-30 56 36 104 66-48 36-104z')+o('M182 290q-14 36 18 66 32-30 18-66z')+o('M144 188l-62 76v54l66-30z')+o('M256 188l62 76v54l-66-30z')+o('M142 122h116q16 92-14 172h-88q-30-80-14-172z')+o('M142 124Q158 46 200 12q42 34 58 112z')+c(200,176,30)+h(148,236,104,26,4)+c(336,90,32)+n('M292 106q44 14 88-28')+g(nhon(64,108,34,15,5))],
+ ['rua','Con rùa',e(98,300,32,42,16)+e(268,300,32,42,-16)+o('M42 262l-34 26 44 10z')+o('M306 226c20-78 84-84 84-30 0 44-26 76-82 72z')+o('M34 270q14-176 150-176t150 176z')+o('M184 138l48 34-18 56h-60l-18-56z')+n('M184 138V96M232 172l50-28M214 228l22 42M154 228l-22 42M136 172l-50-28')+h(28,262,312,28,14)+`<circle class="d" cx="354" cy="196" r="10"/><circle class="t" cx="357" cy="192" r="3"/>`+n('M358 232q14 0 20-12')+g(nhon(330,62,36,16,5,.2))+c(60,70,28)]],
+[['khunglong','Khủng long',o('M96 112l-34-18 10 44zM72 172l-40-6 22 42z'.split('zM')[0]+'z')+o('M78 176l-44-8 26 46z')+o('M72 244l-44 6 34 36z')+o('M232 330q70 40 146-34-40 8-62-12-26-28-70-36z')+o('M92 350v36h56v-40zM92 350')+o('M190 346v40h58v-50z')+o('M118 60q66-50 136-12 62 14 62 66 0 44-70 44-12 0-22-2 10 40 30 84 24 64-16 100-60 44-128 18Q48 320 62 224 70 136 96 98z')+o('M196 166q-58 46-46 116 10 60 62 70 52-10 46-62-6-38-28-84z')+o('M220 214q42-14 56 18-22 22-52 8z')+c(112,220,17)+c(96,272,14)+c(134,152,13)+c(266,124,12)+`<circle class="d" cx="206" cy="84" r="13"/><circle class="t" cx="211" cy="79" r="4.500"/><circle class="d" cx="296" cy="92" r="5"/>`+n('M240 132q36 8 62-10')+o('M318 396q-34 0-34-38 0-44 34-54 34 10 34 54 0 38-34 38z')+n('M290 346l14 10 14-14 14 14 16-10')],
+ ['laudai','Lâu đài',o('M0 396v-34q200-58 400 0v34z')+h(128,170,144,190,2)+h(54,158,82,206,2)+h(264,158,82,206,2)+o('M40 160l55-92 55 92z')+o('M250 160l55-92 55 92z')+o('M124 170v-32h30v16h30v-16h32v16h30v-16h30v32z')+h(168,82,64,58,2)+o('M154 84l46-66 46 66z')+o('M95 68V30l36 14-36 14z')+o('M305 68V30l36 14-36 14z')+o('M164 362v-66q0-36 36-36t36 36v66z')+o('M78 238v-22q0-18 17-18t17 18v22z')+o('M288 238v-22q0-18 17-18t17 18v22z')+c(200,112,14)+c(150,212,15)+c(250,212,15)+n('M200 260v102M182 300v62M218 300v62')],
+ ['tau','Tàu hoả',n('M6 356h388')+c(150,52,28)+c(98,34,22)+h(246,150,150,134,6)+h(230,134,170,24,8)+h(272,176,46,48,6)+h(336,176,42,48,6)+h(82,196,170,88,20)+o('M112 198l-12-70h62l-12 70z')+h(88,112,86,20,8)+o('M186 198q0-34 26-34t26 34z')+o('M82 252l-64 72h70z')+c(60+60,312,34)+c(206,312,34)+c(326,306,42)+c(120,312,12)+c(206,312,12)+c(326,306,15)+c(98,230,14)+n('M120 312h86')],
+ ['congchua','Công chúa',o('M124 106q-30 96-12 160 88 34 176 0 18-64-12-160z')+o('M178 196L88 360q112 50 224 0L222 196z')+o('M144 256q56 26 112 0l22 42q-78 34-156 0z')+o('M122 298q78 34 156 0l24 44q-102 42-204 0z')+o('M166 172h68l-10 46h-48z')+e(148,194,26,20,-30)+e(252,194,26,20,30)+c(112,232,14)+c(288,232,14)+n('M134 208l-14 14M266 208l14 14')+c(200,112,62)+o('M138 112q-8-70 62-70t62 70q-18-34-62-38-44 4-62 38z')+o('M148 58l-8-50 34 24 26-30 26 30 34-24-8 50q-52-16-104 0z')+c(200,38,9)+o('M200 214l-22-12v24z')+o('M200 214l22-12v24z')+mat(178,222,116,8)+n('M186 140q14 12 28 0')]]
+];
+if(typeof TRANH!=='undefined')TRANH.forEach((t,i)=>HINH[i].push(...t));
+HINH[3][0][2]=HINH[3][0][2].replace('M96 112l-34-18 10 44z','M104 116l-42-24 12 50z');
+const IC={lui:'<path d="M15 5 7.500 12l7.500 7"/>',undo:'<path d="M8 5 4 9.500 8 14"/><path d="M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/>',moi:'<path d="M6 3h8l4 4.500V21H6zM12 10v7M8.500 13.500h7"/>',tiep:'<path d="M5 12h14M13 6l6 6-6 6"/>',tay:'<path fill="#ff8fc0" d="m4 15 9-10 7 6-8 9H8z"/><path d="m9 9.500 7 6"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="#17352a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const SAO=`<svg viewBox="0 0 100 100"><polygon fill="#ffd21f" stroke="#17352a" stroke-width="4" stroke-linejoin="round" points="${nhon(50,52,46,21,5)}"/></svg>`;
+const but=m=>`<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M8 35 36 14v42z" fill="${m}" stroke="#17352a" stroke-width="4" stroke-linejoin="round"/><rect x="34" y="12" width="60" height="46" rx="9" fill="${m}" stroke="#17352a" stroke-width="4"/><path d="M50 14v42M80 14v42" stroke="#17352a" stroke-width="4" opacity=".45"/></svg>`;
+/* luu */
+const QB=new URLSearchParams(location.search),BE=QB.get('be')||'0';const K='vuontu_tomau_'+BE;let S={to:{},xong:{},mo:0};try{const r=JSON.parse(localStorage.getItem(K));if(r&&r.to&&r.xong)S=r}catch(e){}
+const luu=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const db=f=>new Promise(r=>{try{const q=indexedDB.open('vuontu_tranh_'+BE,1);q.onupgradeneeded=()=>q.result.createObjectStore('tranh',{keyPath:'id'});q.onerror=()=>r(null);q.onsuccess=()=>{const t=q.result.transaction('tranh','readwrite'),v=f(t.objectStore('tranh'));t.oncomplete=()=>{q.result.close();r(v&&v.result)};t.onerror=t.onabort=()=>{q.result.close();r(null)}}}catch(e){r(null)}});
+/* tieng: ten mau tieng Viet (giong may, neu co) roi tieng Anh */
+const loa=new Audio();let ctx=null,pd=0;
+function docMau(m){if(parent!==window&&parent.DOCMAU)return parent.DOCMAU(m[0]);const p=++pd;try{speechSynthesis.cancel()}catch(e){}loa.pause();const anh=()=>{if(p===pd&&AM[m[0]]){loa.src='data:audio/mpeg;base64,'+AM[m[0]];loa.play().catch(()=>{})}};let v=null;try{v=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))}catch(e){}
+ if(!v)return anh();let xong=false;const x=()=>{if(!xong){xong=true;anh()}};const u=new SpeechSynthesisUtterance(m[1]);u.voice=v;u.lang='vi-VN';u.rate=.9;u.onend=x;u.onerror=x;speechSynthesis.speak(u);setTimeout(x,2500)}
+try{speechSynthesis.getVoices()}catch(e){}
+function not(ds){try{ctx=ctx||new AudioContext();ctx.resume();ds.forEach(([f,t])=>{const q=ctx.createOscillator(),v=ctx.createGain(),a=ctx.currentTime+t;q.type='triangle';q.frequency.value=f;q.connect(v);v.connect(ctx.destination);v.gain.setValueAtTime(.0001,a);v.gain.exponentialRampToValueAtTime(.12,a+.02);v.gain.exponentialRampToValueAtTime(.0001,a+.28);q.start(a);q.stop(a+.3)})}catch(e){}}
+function mung(){not([[523,0],[659,.13],[784,.26],[1047,.4]]);const m=document.createElement('div');m.id='mung';m.innerHTML=SAO;document.body.append(m);setTimeout(()=>m.remove(),1900)}
+const man=id=>$$('.man').forEach(x=>x.hidden=x.id!==id);
+const svg=(t,to)=>{const s=`<svg viewBox="-6 -6 412 412" preserveAspectRatio="xMidYMid meet">${t[2]}</svg>`;const d=document.createElement('div');d.innerHTML=s;const os=d.querySelectorAll('.o');(to||[]).forEach((m,i)=>{if(m&&os[i])os[i].style.fill=m});return d.innerHTML};
+/* bang mau */
+let mau=MAU[0],cauvong=false,tay=false;
+function bangMau(id){$(id).innerHTML=MAU.map((m,i)=>`<button data-m="${i}" class="${m===mau?'chon':''}" aria-label="${m[1]}">${but(m[2])}</button>`).join('');$$(id+' button').forEach(b=>b.onclick=()=>{mau=MAU[+b.dataset.m];tay=cauvong=false;$$(id+' button').forEach(k=>k.classList.toggle('chon',k===b));if(id==='#vemau')veTool();docMau(mau)})}
+/* trang dau */
+function nha(){$('#nha').innerHTML=`<button class="tron" id="n0" aria-label="Về nhà" style="position:absolute;left:14px;top:12px;width:68px;height:68px;border-radius:50%;padding:0;box-shadow:0 5px 0 rgba(0,0,0,.2)"><svg viewBox="0 0 24 24" style="width:36px;height:36px" fill="none" stroke="#17352a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 7.5 12l7.5 7"/></svg></button><button id="n1">${svg(HINH[1][1],['#ff8fc0','#ff8fc0','#ffd21f','#ffd21f','#2b82e6','#2b82e6','#39b058','#ff8a1c'])}Tô màu</button><button id="n2"><svg viewBox="0 0 400 400"><path d="M50 290C90 120 150 120 170 220s70 90 100-10 60-90 90-60" fill="none" stroke="#e5342b" stroke-width="26" stroke-linecap="round"/><path d="M60 350q140-60 290-10" fill="none" stroke="#2b82e6" stroke-width="26" stroke-linecap="round"/><g transform="translate(250 10) rotate(38)"><path d="M0 130 24 180 48 130z" fill="#ffd9a8" stroke="#17352a" stroke-width="7"/><rect y="0" width="48" height="132" rx="8" fill="#ffd21f" stroke="#17352a" stroke-width="7"/></g></svg>Vẽ tranh</button><button id="n3"><svg viewBox="0 0 400 400"><rect x="50" y="70" width="300" height="250" rx="16" fill="#93603a" stroke="#17352a" stroke-width="7"/><rect x="80" y="100" width="240" height="190" fill="#bfe6ff"/><path d="M80 290v-50q60-50 120-10t120-20v80z" fill="#39b058"/><circle cx="265" cy="150" r="30" fill="#ffd21f"/><path d="M200 20 120 70M200 20l80 50" stroke="#17352a" stroke-width="7"/></svg>Tranh của con</button>`;
+ $('#n1').onclick=()=>kho(cap);$('#n0').onclick=()=>parent.VEDONG&&parent.VEDONG();$('#n2').onclick=moVe;$('#n3').onclick=tranh;man('nha')}
+/* kho hinh to mau: 4 cap, xong 2 hinh thi mo cap sau */
+let cap=0,luiKho=null;const soXong=k=>HINH[k].filter(t=>S.xong[t[0]]).length,moCap=k=>k===0||S.mo>=k||soXong(k-1)>=2;
+function kho(k){cap=k;$('#tenkho').textContent=['Dễ','Vừa','Hơi khó','Khó'][k];luiKho=nha;$('#luoi').scrollTop=0;$('#luoi').className='luoi'+(HINH[k].length>8?' tran':'');
+ $('#cap').innerHTML=[0,1,2,3].map(i=>`<button class="${i===k?'co':''} ${moCap(i)?'':'khoa'}" data-c="${i}" aria-label="Cấp ${i+1}${moCap(i)?'':', chưa mở'}">${moCap(i)?`<span style="display:flex">${SAO.repeat(i+1)}</span>`:'<svg viewBox="0 0 24 24" fill="none" stroke="#17352a" stroke-width="3"><rect x="5" y="11" width="14" height="10" rx="2" fill="#17352a"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'}</button>`).join('');
+ $$('#cap button').forEach(b=>b.onclick=()=>moCap(+b.dataset.c)?kho(+b.dataset.c):not([[300,0],[260,.12]]));
+ $('#luoi').innerHTML=HINH[k].map((t,i)=>`<button data-i="${i}" aria-label="${t[1]}">${svg(t,S.to[t[0]])}<span>${t[1]}</span>${S.xong[t[0]]?`<span class="xong">${SAO}</span>`:''}</button>`).join('');$$('#luoi button').forEach(b=>b.onclick=()=>moTo(+b.dataset.i));man('kho')}
+/* to mau */
+let dang=null,stt=0,lich=[];
+function moTo(i){stt=i;dang=HINH[cap][i];lich=[];$('#togiay').innerHTML=svg(dang,S.to[dang[0]]);bangMau('#tomau');man('to')}
+function timO(x,y){const k=(a,b)=>{const p=document.elementFromPoint(a,b);return p&&p.classList.contains('o')&&p.closest('#togiay')?p:null};let p=k(x,y);for(let r=8;!p&&r<=28;r+=10)for(let a=0;!p&&a<8;a++)p=k(x+r*Math.cos(a*Math.PI/4),y+r*Math.sin(a*Math.PI/4));return p}
+$('#togiay').addEventListener('pointerdown',ev=>{ev.preventDefault();const p=timO(ev.clientX,ev.clientY);if(!p)return;const os=$$('#togiay .o'),i=os.indexOf(p),id=dang[0],t=S.to[id]=S.to[id]||Array(os.length).fill('');if(t[i]===mau[2])return;lich.push([i,t[i]||'']);t[i]=mau[2];p.style.fill=mau[2];p.classList.remove('nhay');void p.getBoundingClientRect();p.classList.add('nhay');not([[392+i*38%500,0]]);
+ if(!S.xong[id]&&os.every((_,j)=>t[j])){const truoc=cap<3&&moCap(cap+1);S.xong[id]=1;mung();if(parent!==window&&parent.VEXONG)parent.VEXONG('tô '+dang[1].toLowerCase());if(cap<3&&!truoc&&moCap(cap+1))S.mo=Math.max(S.mo,cap+1)}luu()});
+$('#tolui').onclick=()=>{const b=lich.pop();if(!b)return;S.to[dang[0]][b[0]]=b[1];$$('#togiay .o')[b[0]].style.fill=b[1];luu()};
+$('#toxoa').onclick=()=>{const t=S.to[dang[0]];if(!t)return;t.forEach((m,i)=>{if(m)lich.push([i,m])});const giu=[...t];S.to[dang[0]]=t.map(()=>'');$$('#togiay .o').forEach(p=>p.style.fill='');luu();lich=giu.map((m,i)=>[i,m]).filter(x=>x[1])};
+$('#totiep').onclick=()=>{let i=stt+1;if(i>=HINH[cap].length){i=0;if(cap<3&&moCap(cap+1))cap++}moTo(i)};$('#tove').onclick=()=>kho(cap);
+/* ve tranh */
+const NET=[null,['Đường thẳng','M70 200H530'],['Đường mưa rơi','M120 60V340M300 60V340M480 60V340'],['Sóng biển','M50 200q62-130 125 0t125 0 125 0 125 0'],['Hình tròn','M300 60a140 140 0 1 0 .1 0z'],['Hình vuông','M170 70H430V330H170z'],['Tam giác','M300 60 470 330H130z'],['Trái tim','M300 340C60 190 150 50 240 70q45 12 60 60 15-48 60-60c90-20 180 120-60 270z'],['Ngôi sao','M'+nhon(300,210,160,70,5).replace(/ /g,'L')+'z'],['Con ốc','M300 205q20-35 45-5 25 50-35 75-90 15-105-65 5-115 120-120 130 10 130 130-15 70-60 110H150']];
+/* net mau them: hinh, chu so, chu cai (khung 100 x 140), tranh */
+NET.push(['Hình chữ nhật','M110 100H490V300H110z'],['Hình thoi','M300 50 460 200 300 350 140 200z'],['Trăng khuyết','M360 60A145 145 0 1 0 360 340 190 190 0 0 1 360 60z'],['Giọt nước','M300 50C350 140 410 190 410 250a110 100 0 0 1-220 0C190 190 250 140 300 50z'],['Bậc thang','M80 340H180V270H280V200H380V130H480V60H550'],['Răng cưa','M60 270 140 130 220 270 300 130 380 270 460 130 540 270'],['Cầu vồng','M90 320a210 210 0 0 1 420 0M170 320a130 130 0 0 1 260 0M250 320a50 50 0 0 1 100 0'],['Lò xo','M60 230c0-120 120-120 120 0s-60 100-60 0 120-120 120 0-60 100-60 0 120-120 120 0-60 100-60 0 120-120 120 0-60 100-60 0 120-120 120 0'],['Mũi tên','M90 160H330V80L520 200 330 320V240H90z'],['Dấu cộng','M250 60H350V150H440V250H350V340H250V250H160V150H250z']);
+{const O='M50 0A50 70 0 1 0 50.100 0z',A='M0 140 50 0 100 140M20 90H80',D='M10 0V140H30A70 70 0 0 0 30 0H10',E='M90 0H10V140H90M10 68H75',U='M10 0V92a40 46 0 0 0 80 0V0',mu='M28-16 50-36 72-16';
+const CH={0:'M50 0A40 70 0 1 0 50.100 0z',1:'M22 32 55 0V140',2:'M12 35C14-12 90-12 88 38 86 70 40 100 10 140H92',3:'M14 22C28-10 88-6 84 34 82 62 56 66 42 66 70 66 94 78 90 106 84 150 20 146 8 112',4:'M65 0 5 95H95M68 50V140',5:'M85 0H22L14 62C40 46 92 50 90 96 88 148 24 148 8 118',6:'M78 2C30 28 10 66 10 98a40 42 0 1 0 80 0a40 42 0 0 0-80 0',7:'M8 0H92L40 140',8:'M50 66C10 56 10 0 50 0S90 56 50 66C0 78 0 140 50 140S100 78 50 66',9:'M90 42a40 42 0 1 0-80 0a40 42 0 0 0 80 0C90 80 70 116 24 138',A,'Ă':A+'M28-34Q50-8 72-34','Â':A+mu,B:'M10 0V140M10 0H50a33 33 0 0 1 0 66H10M50 66a37 37 0 0 1 0 74H10',C:'M92 25A50 70 0 1 0 92 115',D,'Đ':D+'M-12 68H42',E,'Ê':E+mu,G:'M92 25A50 70 0 1 0 98 88H62',H:'M10 0V140M90 0V140M10 68H90',I:'M50 0V140',K:'M10 0V140M90 0 10 80M38 54 95 140',L:'M10 0V140H90',M:'M5 140V0L50 80 95 0V140',N:'M10 140V0L90 140V0',O,'Ô':O+mu,'Ơ':O+'M80 16Q112 10 102-20',P:'M10 140V0H52a38 38 0 0 1 0 76H10',Q:O+'M60 98 100 148',R:'M10 140V0H52a36 36 0 0 1 0 72H10M48 72 92 140',S:'M88 22C75-8 12-6 14 36 16 76 90 62 90 104 90 148 20 150 8 112',T:'M0 0H100M50 0V140',U,'Ư':U+'M90 14Q118 10 108-18',V:'M5 0 50 140 95 0',X:'M8 0 92 140M92 0 8 140',Y:'M5 0 50 70 95 0M50 70V140'};
+for(const k of [...'0123456789','A','Ă','Â','B','C','D','Đ','E','Ê','G','H','I','K','L','M','N','O','Ô','Ơ','P','Q','R','S','T','U','Ư','V','X','Y'])NET.push([(k>='0'&&k<='9'?'Số ':'Chữ ')+k,`<path transform="translate(200 78) scale(2)" d="${CH[k]}" stroke-width="8" stroke-dasharray="1 14"/>`])}
+if(typeof TRANHNET!=='undefined')TRANHNET.forEach(([t,h])=>NET.push([t,`<g transform="translate(102 2) scale(5.500)" stroke-width="2.400" stroke-dasharray=".4 4.2">${h}</g>`]));
+const veN=t=>`<g class="cham">${t[1][0]==='<'?t[1]:`<path d="${t[1]}" stroke-width="16" stroke-dasharray="2 30"/>`}</g>`;
+function chonNet(){const k=$('#luoi');luiKho=()=>{net=0;veMan()};$('#tenkho').textContent='Vẽ theo nét mẫu';$('#cap').innerHTML='';k.className='luoi netm';k.innerHTML=NET.slice(1).map((t,i)=>`<button data-i="${i+1}"><svg viewBox="50 -10 500 420">${veN(t)}</svg><span>${t[0]}</span></button>`).join('');k.scrollTop=0;man('kho');$$('#luoi button').forEach(b=>b.onclick=()=>{net=+b.dataset.i;veMan()})}
+const veMan=()=>{man('ve');coGiay();veNet();veTool()};
+let daBao=false;const cv=$('#cv'),cx=cv.getContext('2d'),CO=[10,24,46];let co=1,net=0,tem='',lui=[],coNet=false,tro=new Map(),hue=0,anhId=0;
+const TEM={sao:'M'+nhon(0,0,46,21,5).replace(/ /g,'L')+'z',tim:'M0 42C-74-4-42-46-18-40-5-37 0-24 0-20 0-24 5-37 18-40 42-46 74-4 0 42z'};
+function veTool(){$('#vetool').innerHTML=`<button class="tron" data-a="ve" aria-label="Quay lại">${ic('lui')}</button><button class="tron" data-a="lui" aria-label="Lùi một bước">${ic('undo')}</button>`+CO.map((s,i)=>`<button class="co2 ${!tem&&co===i?'chon':''}" data-co="${i}" aria-label="Nét ${['nhỏ','vừa','to'][i]}"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="${[6,13,23][i]}" fill="#17352a"/></svg></button>`).join('')+`<button class="co2 ${cauvong?'chon':''}" data-a="cv" aria-label="Bút cầu vồng"><svg viewBox="0 0 60 60" fill="none" stroke-width="7">${['#e5342b','#ffd21f','#39b058','#2b82e6'].map((m,i)=>`<path stroke="${m}" d="M${5+i*6.500} 46a${25-i*6.500} ${25-i*6.500} 0 0 1 ${50-i*13} 0"/>`).join('')}</svg></button>`+Object.keys(TEM).map(k=>`<button class="co2 ${tem===k?'chon':''}" data-tem="${k}" aria-label="Con dấu ${k==='sao'?'ngôi sao':'trái tim'}"><svg viewBox="-55 -55 110 110"><path d="${TEM[k]}" fill="${mau[2]}" stroke="#17352a" stroke-width="7" stroke-linejoin="round"/></svg></button>`).join('')+`<button class="co2 ${tay?'chon':''}" data-a="tay" aria-label="Tẩy">${ic('tay')}</button><button class="co2 ${net?'chon':''}" data-a="net" aria-label="Vẽ theo nét mẫu"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="21" fill="none" stroke="#17352a" stroke-width="6" stroke-dasharray="9 8"/></svg></button><button class="tron vg" data-a="moi" aria-label="Tờ giấy mới">${ic('moi')}</button>`;
+ $$('#vetool button').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(b.dataset.co){co=+b.dataset.co;tem=''}if(b.dataset.tem){tem=tem===b.dataset.tem?'':b.dataset.tem;tay=false}
+  if(a==='cv'){cauvong=!cauvong;tay=false}if(a==='tay'){tay=!tay;tem='';cauvong=false}if(a==='lui'&&lui.length){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(lui.pop(),0,0)}
+  if(a==='net'||a==='moi'){await cat();giayMoi();if(a==='net')return chonNet()}if(a==='ve'){await cat();return nha()}veTool()})}
+const veNet=()=>$('#mauve').innerHTML=NET[net]?veN(NET[net]):'';
+window.LUU=cat;function giayMoi(){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);lui=[];coNet=false;anhId=Date.now()}
+function coGiay(){const r=$('#vegiay').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),l=Math.round(r.height*d);if(!w||cv.width===w&&cv.height===l)return;const cu=document.createElement('canvas');cu.width=cv.width;cu.height=cv.height;if(cv.width&&cv.height)cu.getContext('2d').drawImage(cv,0,0);cv.width=w;cv.height=l;if(coNet)cx.drawImage(cu,0,0);lui=[]}
+function moVe(){man('ve');coGiay();giayMoi();veNet();bangMau('#vemau');veTool()}
+new ResizeObserver(()=>{if(!$('#ve').hidden)coGiay()}).observe($('#vegiay'));
+async function cat(){if(!coNet)return;const a=document.createElement('canvas'),k=Math.min(1,900/cv.width);a.width=cv.width*k;a.height=cv.height*k;const x=a.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,a.width,a.height);x.drawImage(cv,0,0,a.width,a.height);const id=anhId,url=a.toDataURL('image/webp',.85);await db(s=>s.put({id,url}));const ds=await db(s=>s.getAllKeys())||[];if(ds.length>60)await db(s=>{ds.slice(0,ds.length-60).forEach(i=>s.delete(i))})}
+const vt=ev=>{const r=cv.getBoundingClientRect(),d=cv.width/r.width;return[(ev.clientX-r.left)*d,(ev.clientY-r.top)*d,d]};
+function netve(p,q,d){cx.globalCompositeOperation=tay?'destination-out':'source-over';hue=(hue+4)%360;cx.strokeStyle=cauvong?`hsl(${hue} 85% 55%)`:mau[2];cx.lineWidth=CO[co]*d*(tay?1.5:1);cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]+.01);cx.stroke();cx.globalCompositeOperation='source-over'}
+cv.addEventListener('pointerdown',ev=>{ev.preventDefault();const p=vt(ev);if(!tro.size){const b=document.createElement('canvas');b.width=cv.width;b.height=cv.height;b.getContext('2d').drawImage(cv,0,0);lui.push(b);if(lui.length>8)lui.shift()}coNet=true;if(!daBao){daBao=true;if(parent!==window&&parent.VEXONG)parent.VEXONG('vẽ tranh')}
+ if(tem){const s=[.7,1.1,1.8][co]*p[2];cx.setTransform(s,0,0,s,p[0],p[1]);const q=new Path2D(TEM[tem]);hue=(hue+47)%360;cx.fillStyle=cauvong?`hsl(${hue} 85% 60%)`:mau[2];cx.fill(q);cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#17352a';cx.stroke(q);cx.setTransform(1,0,0,1,0,0);not([[660,0]]);return}
+ try{cv.setPointerCapture(ev.pointerId)}catch(e){}tro.set(ev.pointerId,p);netve(p,p,p[2])});
+cv.addEventListener('pointermove',ev=>{let p=tro.get(ev.pointerId);if(!p)return;const ds=ev.getCoalescedEvents?ev.getCoalescedEvents():[];(ds.length?ds:[ev]).forEach(x=>{const q=vt(x);netve(p,q,q[2]);p=q});tro.set(ev.pointerId,p)});
+['pointerup','pointercancel'].forEach(k=>cv.addEventListener(k,ev=>tro.delete(ev.pointerId)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){loa.pause();tro.clear();if(!$('#ve').hidden)cat()}});document.addEventListener('contextmenu',e=>e.preventDefault());
+/* tranh da ve */
+async function tranh(){luiKho=nha;$('#tenkho').textContent='Tranh của con';$('#cap').innerHTML='';const L=$('#luoi');L.className='luoi tran';L.innerHTML='';man('kho');const ds=(await db(s=>s.getAll())||[]).reverse();
+ HINH.flat().filter(t=>S.xong[t[0]]).forEach(t=>ds.push({svg:svg(t,S.to[t[0]]),ten:t[1],id:t[0]}));if(!ds.length){L.innerHTML='<p style="grid-column:1/-1;text-align:center">Con vẽ hoặc tô xong một bức, tranh sẽ treo ở đây.</p>';return}
+ ds.forEach(x=>{const b=document.createElement('button');if(x.url){b.className='anh';const i=new Image();i.src=x.url;i.alt='Tranh con vẽ';b.append(i);b.onclick=()=>{$('#xemanh').src=x.url;man('xem')}}else{b.innerHTML=x.svg+`<span>${x.ten}</span>`;const k=HINH.findIndex(c=>c.some(t=>t[0]===x.id));b.onclick=()=>{cap=k;moTo(HINH[k].findIndex(t=>t[0]===x.id))}}L.append(b)})}
+$('#xemve').innerHTML=ic('lui');$('#xemve').onclick=tranh;$('[data-ve]').innerHTML=$('#tove').innerHTML=ic('lui');$('[data-ve]').onclick=()=>luiKho?luiKho():nha();$('#tolui').innerHTML=ic('undo');$('#toxoa').innerHTML=ic('moi');$('#totiep').innerHTML=ic('tiep');
+nha();if(QB.get('mo')==='to')kho(cap);if(QB.get('mo')==='ve')moVe();
+}
+</script></body></html>
