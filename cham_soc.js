@@ -3,7 +3,7 @@
  * GV tu dan va bam Gui trong Zalo. Anh phieu ve bang canvas (phieu_anh.js). Nhat ky gui o bang gui_phu_huynh.
  * Tin co ten + hoc phi cua con -> chi mo dung SDT phu huynh cua em do. Chi tai file nay khi GV mo muc nay. */
 
-const CS = { tab: "quan_tam", cls: "", thang: "", loai: "hoc_phi", han: "", mau: null };
+const CS = { tab: "hom_nay", cls: "", thang: "", loai: "hoc_phi", han: "", mau: null };
 const CS_LOAI = { hoc_phi: "Phiếu học phí tháng", nhan_xet_tuan: "Nhận xét tuần", bao_cao_thang: "Báo cáo tháng" };
 const CS_LY_DO = { vang: "📅", diem_giam: "📉", chua_nop: "📝", no_hoc_phi: "💰", thai_do: "💪" };
 
@@ -114,11 +114,12 @@ async function tChamSoc(query) {
       <select class="input" data-ch="csLop" aria-label="Lớp"><option value="">Tất cả lớp</option>${ov.classes.map((c) => `<option value="${c.id}" ${String(c.id) === CS.cls ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
       <input class="input" type="month" data-ch="csThang" value="${esc(CS.thang)}" aria-label="Tháng"></div>
     <div id="csNoi">${spinner()}</div>`;
-  const tabs = [["quan_tam", "⚠️ Cần quan tâm"], ["gui", "📤 Gửi phụ huynh"], ["bao_cao", "📊 Báo cáo tháng"], ["mau", "✉️ Mẫu tin"]];
+  const tabs = [["hom_nay", "☀️ Hôm nay"], ["quan_tam", "⚠️ Cần quan tâm"], ["gui", "📤 Gửi phụ huynh"], ["bao_cao", "📊 Báo cáo tháng"], ["mau", "✉️ Mẫu tin"]];
   const veTab = () => {
     document.getElementById("csTabs").innerHTML = tabs.map(([k, t]) => `<button class="btn btn-sm ${k === CS.tab ? "on" : ""}" data-act="csTab" data-k="${k}">${t}</button>`).join("");
     document.getElementById("csLoc").style.display = CS.tab === "mau" ? "none" : "";
-    ({ quan_tam: csQuanTam, gui: csGui, bao_cao: csBaoCao, mau: csMau })[CS.tab]();
+    document.querySelector('[data-ch="csThang"]').style.display = CS.tab === "hom_nay" ? "none" : "";
+    ({ hom_nay: csHomNay, quan_tam: csQuanTam, gui: csGui, bao_cao: csBaoCao, mau: csMau })[CS.tab]();
   };
   ACT.csTab = (b) => { CS.tab = b.dataset.k; veTab(); };
   ACT["ch:csLop"] = (el) => { CS.cls = el.value; veTab(); };
@@ -129,6 +130,44 @@ async function tChamSoc(query) {
   cleanup = closeSheet;
   veTab();
   if (query && query.get("tin")) csHopTin(Number(query.get("tin")), query.get("mau") || "hoc_phi");
+}
+
+/* ---- ☀️ Hom nay (muc 36): em nghi hoc + em chua nop bai, tin soan san, gui lan luot qua Zalo ---- */
+async function csHomNay() {
+  const k = document.getElementById("csNoi");
+  k.innerHTML = spinner();
+  let d;
+  try { d = await api("t_viec_hom_nay", { p: { ngay: CS.ngay || null, class_id: CS.cls ? Number(CS.cls) : null } }); } catch (e) { k.innerHTML = errBox(e); return; }
+  CS.ngay = d.ngay;
+  const nay = d.ngay === d.hom_nay, DA = ["da_mo_zalo", "da_gui"], ngay = nxNgay(d.ngay) + "/" + d.ngay.slice(0, 4);
+  const veDs = () => {
+    // nhan tin: chi tinh bai den han dung ngay do, tru khi co chon xem ca bai qua han
+    const nop = d.chua_nop.map((r) => Object.assign(r, { chon: r.bai.filter((b) => CS.quaHan || b.hom_nay).sort((a, b) => Date.parse(a.han_nop) - Date.parse(b.han_nop)) })).filter((r) => r.chon.length);
+    const vang = d.vang.filter((r) => !r.chua_diem_danh), bao = d.vang.filter((r) => r.chua_diem_danh);
+    const tin = (r, loai) => (r["tin_" + loai] !== undefined ? r["tin_" + loai] : csDien(loai, Object.assign({}, r, { vang_gan: [d.ngay], chua_nop: r.chon || [] })));
+    const the = (r, loai, chu) => { const gui = DA.includes(loai === "vang" ? r.gui_vang || r.da_gui : r.gui_nop || r.da_gui); return `<div class="card cs-hang ${!r.sdt ? "thieu" : gui ? "mo" : ""}"><div class="row between"><a href="#/t/hs/${r.user_id}"><b>${esc(r.ma_hs)} ${esc(r.ho_ten)}</b></a><span class="small muted">${esc(r.lop || "")}</span></div><div class="small" style="margin:4px 0 8px">${chu}</div>
+      <div class="row">${r.sdt ? `<button class="btn btn-sm ${gui ? "" : "btn-gold"}" data-act="csHnGui" data-u="${r.user_id}" data-l="${loai}">${gui ? "↻ Gửi lại" : "💬 Chép tin + mở Zalo"}</button>` : `<a class="btn btn-sm" href="#/t/hs/${r.user_id}">⚠️ Thêm số phụ huynh</a>`}<button class="btn btn-sm btn-ghost" data-act="csHnXem" data-u="${r.user_id}" data-l="${loai}">👁 Xem / sửa tin</button>${gui ? '<span class="small" style="color:var(--ok)">✅ Đã mở Zalo</span>' : ""}</div></div>`; };
+    const chuVang = (r) => `${r.bao_truoc ? `📩 Đã xin nghỉ${r.ly_do ? ": " + esc(r.ly_do) : ""}` : "❗ Nghỉ không báo trước"}${r.vang_30 > 1 ? ` · vắng ${r.vang_30} buổi trong 30 ngày` : ""}`;
+    k.innerHTML = `<div class="filters"><input class="input" type="date" data-ch="csNgay" value="${d.ngay}" max="${d.hom_nay}" aria-label="Ngày">${nay ? "" : '<button class="btn btn-sm" data-act="csNay">Về hôm nay</button>'}<label class="check small"><input type="checkbox" data-ch="csQua" ${CS.quaHan ? "checked" : ""}> Tính cả bài quá hạn trong 7 ngày</label></div>
+      <div class="tiles"><div class="tile"><b class="down">${vang.length}</b><span>em nghỉ học</span></div><div class="tile"><b class="down">${nop.length}</b><span>em chưa nộp bài</span></div><div class="tile"><b>${d.lop.length}</b><span>lớp đã điểm danh</span></div></div>
+      ${d.lop.length ? `<p class="small muted">${d.lop.map((l) => `${esc(l.lop || "—")}: ${l.da_dd - l.vang}/${l.da_dd} em có mặt`).join(" · ")}</p>` : `<div class="alert alert-warn">Ngày này chưa có điểm danh. Danh sách nghỉ học sẽ có sau khi điểm danh ở <a href="#/t/buoi-hoc">Buổi học</a>.</div>`}
+      <div class="section-title">📅 Nghỉ học (${vang.length})</div>${vang.map((r) => the(r, "vang", chuVang(r))).join("") || '<div class="empty small">Không có em nào nghỉ.</div>'}
+      ${bao.length ? `<div class="section-title">📩 Đã xin nghỉ, chưa điểm danh (${bao.length})</div>${bao.map((r) => `<div class="card cs-hang"><b>${esc(r.ma_hs)} ${esc(r.ho_ten)}</b> · ${esc(r.lop || "")}<div class="small muted">${esc(r.ly_do || "Không ghi lý do")}</div></div>`).join("")}` : ""}
+      <div class="section-title">📝 Chưa nộp bài (${nop.length})</div>${nop.map((r) => the(r, "nop_bai", r.chon.map((b) => `${b.loai === "viet" ? "✍️" : "📝"} ${esc(b.ten)} <span class="muted">· hạn ${fmtDT(b.han_nop)}</span>`).join("<br>"))).join("") || `<div class="empty small">${CS.quaHan ? "Tất cả đã nộp bài 🎉" : "Không có em nào thiếu bài đến hạn ngày này 🎉"}</div>`}`;
+    const tim = (b) => (b.dataset.l === "vang" ? vang : nop).find((r) => r.user_id === Number(b.dataset.u));
+    const gui = async (r, loai, nd) => {
+      const ok = await csChep(nd); csMoZalo(r.sdt);
+      try { await api("t_ghi_gui", { p: { user_id: r.user_id, loai, ky: d.ngay, trang_thai: "da_mo_zalo", noi_dung: nd } }); r[loai === "vang" ? "gui_vang" : "gui_nop"] = "da_mo_zalo"; } catch (e) { /* khong chan viec gui */ }
+      toast(ok ? "Đã chép tin và mở Zalo. Cô dán vào khung chat rồi bấm Gửi." : "Đã mở Zalo nhưng chưa chép được tin. Cô bấm «Xem / sửa tin» để chép tay.", 5000); veDs();
+    };
+    ACT.csHnGui = (b) => { const r = tim(b); gui(r, b.dataset.l, tin(r, b.dataset.l)); };
+    ACT.csHnXem = (b) => { const r = tim(b), l = b.dataset.l; openSheet(`<h2 style="margin-top:0">${esc(r.ho_ten)}</h2><textarea class="input cs-tin" id="csHnTin">${esc(tin(r, l))}</textarea><div class="row" style="margin-top:8px"><button class="btn grow" data-act="csHnGiu">Giữ tin này</button>${r.sdt ? '<button class="btn btn-gold grow" data-act="csHnGui2">💬 Chép + mở Zalo</button>' : ""}</div>`);
+      const lay = () => { r["tin_" + l] = document.getElementById("csHnTin").value; return r["tin_" + l]; };
+      ACT.csHnGiu = () => { lay(); closeSheet(); toast("Đã giữ tin vừa sửa"); }; ACT.csHnGui2 = () => { const nd = lay(); closeSheet(); gui(r, l, nd); }; };
+  };
+  ACT["ch:csNgay"] = (el) => { if (el.value) { CS.ngay = el.value; csHomNay(); } }; ACT.csNay = () => { CS.ngay = null; csHomNay(); };
+  ACT["ch:csQua"] = (el) => { CS.quaHan = el.checked; veDs(); };
+  veDs();
 }
 
 async function csQuanTam() {

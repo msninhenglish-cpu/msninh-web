@@ -48,6 +48,7 @@
         <p class="small" style="margin:12px 0 0">${coNay ? "Hôm nay em đã học rồi. Giỏi lắm! 🎉" : d.chuoi ? "Hôm nay em học một chút để giữ chuỗi nhé!" : "Học một chút mỗi ngày để bắt đầu chuỗi 🔥 nhé!"}</p></div>
       <a class="card tap rl-viec" href="#/luyen/cau-sai"><span class="ic">🩹</span><span class="grow"><b>Ôn lại câu sai</b><br><span class="small muted">${s.hom_nay ? `Hôm nay có <b>${s.hom_nay}</b> câu chờ em` : s.con ? `Xong phần hôm nay rồi · còn ${s.con} câu, mai ôn tiếp` : "Chưa có câu sai nào cần ôn"}${s.xong ? ` · đã sửa được ${s.xong} câu` : ""}</span></span><span class="mui">➜</span></a>
       <a class="card tap rl-viec" href="#/luyen/tu-vung"><span class="ic">🗝️</span><span class="grow"><b>Từ vựng mỗi ngày</b><br><span class="small muted">Khoảng 5 phút, có đọc mẫu. Từ nào quên sẽ gặp lại sớm hơn.</span></span><span class="mui">➜</span></a>
+      <div id="gcVao"></div>
       <div class="section-title">🏆 Bảng vàng của lớp tháng này</div>
       <div class="card">${d.bang.length ? d.bang.map((b) => `<div class="rl-bang ${b.toi ? "toi" : ""}"><span>${["🥇", "🥈", "🥉"][b.hang - 1] || b.hang + "."} ${esc(b.ten)}${b.toi ? " (em)" : ""}</span><b>${b.sao} ⭐</b></div>`).join("") : '<p class="muted small" style="margin:0">Tháng này chưa bạn nào có sao. Em mở hàng nhé!</p>'}
         <p class="small muted" style="margin:10px 0 0">Bảng tính theo sao chăm học, không tính theo điểm số.</p></div>
@@ -57,6 +58,8 @@
       <div class="card rl-hh">${HUY_HIEU.map(([i, t, dk, f]) => `<div class="${f(d) ? "" : "chua"}"><b>${i}</b>${t}<br><span class="small">${f(d) ? "Đã đạt ✓" : dk}</span></div>`).join("")}</div>
       <details class="card"><summary><b>Cách được sao</b></summary><ul class="small" style="padding-left:20px"><li>Nộp 1 bài online (làm ít nhất nửa số câu): +5</li><li>Bài đạt từ 8 điểm: +3</li><li>Làm từ vựng tại lớp: +3</li><li>Mỗi câu sai ôn đúng: +1 (tối đa 10 mỗi ngày)</li><li>Ôn từ vựng trong ngày: +3</li><li>Học liền 7 ngày: thưởng +10</li></ul>
         ${d.lich_su.length ? `<b class="small">Sao gần đây</b>${d.lich_su.map((l) => `<div class="rl-bang small"><span>${ngayVN(l.ngay)} · ${LOAI[l.loai] || ""}${l.ly_do && !["on", "tu", "chuoi"].includes(l.loai) ? `: ${esc(l.ly_do)}` : ""}</span><b>${l.so > 0 ? "+" : ""}${l.so}</b></div>`).join("")}` : ""}</details>`;
+    // Goc tro choi (muc 36): chi hien khi co mo
+    api("student_tro_choi").then((g) => { const el = document.getElementById("gcVao"); if (el && g.bat) el.innerHTML = '<a class="card tap rl-viec" href="#/tro-choi"><span class="ic">🎮</span><span class="grow"><b>Góc trò chơi</b><br><span class="small muted">Lật thẻ, 60 giây thần tốc, xếp chữ</span></span><span class="mui">➜</span></a>'; }).catch(() => {});
   };
 
   /* ---------------- on cau sai ---------------- */

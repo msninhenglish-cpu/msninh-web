@@ -245,6 +245,11 @@ async function route() {
         case "nhan-xet": return moHocSinh(() => tNhanXet(query));
         case "cham-soc": return moChamSoc(query);
         case "sao": return moRL(() => tSao(query));
+        case "bai-viet": return moTep("baiviet", "bai_viet.js?v=1", "tBaiViet", () => tBaiViet(+p[2] || null));
+        case "bai-viet-cham": return moTep("baiviet", "bai_viet.js?v=1", "tBaiViet", () => tChamViet(+p[2]));
+        case "chuong-trinh": return moTep("khoahoc", "khoa_hoc.js?v=1", "tKhoaHoc", () => tKhoaHoc(+p[2] || null));
+        case "thu-chi": return moTep("thuchi", "thu_chi.js?v=1", "tThuChi", () => tThuChi());
+        case "tro-choi": return moTep("trochoi", "tro_choi.js?v=1", "tTroChoi", () => tTroChoi());
         case "account": return tAccount();
         default: return go("#/t");
       }
@@ -263,6 +268,9 @@ async function route() {
       case "noi": return moNoi(() => sNoi(+p[1]));
       case "results": return sResults();
       case "luyen": return moRL(() => (p[1] === "cau-sai" ? sOnSai() : p[1] === "tu-vung" ? sTuVung() : sLuyen()));
+      case "bai-viet": return moTep("home", "bai_viet.js?v=1", "sBaiViet", () => sBaiViet(+p[1]));
+      case "khoa-hoc": return moTep("khoahoc", "khoa_hoc.js?v=1", "sKhoaHoc", () => sKhoaHoc());
+      case "tro-choi": return moTep("luyen", "tro_choi.js?v=1", "sTroChoi", () => sTroChoi(p[1]));
       case "tien-bo": return sTienBo();
       case "diem-danh": return sDiemDanh();
       case "hoc-phi": return sHocPhi();
@@ -301,7 +309,7 @@ function backBtn(href) { return `<a href="${href}" class="btn btn-sm" style="mar
 function sShell(tab, inner, opts) {
   opts = opts || {};
   const u = S.user || {};
-  const nav = [["home", "#/", "📝 Bài tập"], ["luyen", "#/luyen", "🎯 Luyện tập"], ["results", "#/results", "🏆 Kết quả"], ["tienbo", "#/tien-bo", "📈 Tiến bộ"], ["diemdanh", "#/diem-danh", "📅 Điểm danh"], ["hocphi", "#/hoc-phi", "💰 Học phí"], ["nhanxet", "#/nhan-xet", "📝 Nhận xét"], ["account", "#/account", "👤 Tài khoản"]];
+  const nav = [["home", "#/", "📝 Bài tập"], ["khoahoc", "#/khoa-hoc", "📚 Buổi học"], ["luyen", "#/luyen", "🎯 Luyện tập"], ["results", "#/results", "🏆 Kết quả"], ["tienbo", "#/tien-bo", "📈 Tiến bộ"], ["diemdanh", "#/diem-danh", "📅 Điểm danh"], ["hocphi", "#/hoc-phi", "💰 Học phí"], ["nhanxet", "#/nhan-xet", "📝 Nhận xét"], ["account", "#/account", "👤 Tài khoản"]];
   if (u.vao_nhanh) {
     return `<div class="page">${topbar('<button class="btn btn-sm" data-act="logout">Thoát</button>')}
     <div class="whoami">⚡ <b>${esc(u.name || "")}</b>${u.class_name ? " · " + esc(u.class_name) : ""} <span class="badge gold">Vào nhanh</span></div>
@@ -313,7 +321,7 @@ function sShell(tab, inner, opts) {
     ${opts.left || ""}<main>${inner}</main></div>`;
 }
 function tShell(tab, inner) {
-  const nav = [["home", "#/t", "▶️ Bài đã giao"], ["quizzes", "#/t/quizzes", "📚 Kho đề"], ["classes", "#/t/classes", "🏫 Lớp & học sinh"], ["hocsinh", "#/t/hoc-sinh", "👩‍🎓 Học sinh"], ["chamsoc", "#/t/cham-soc", "💌 Chăm sóc"], ["nhanxettuan", "#/t/nhan-xet", "📝 Nhận xét tuần"], ["buoihoc", "#/t/buoi-hoc", "📅 Buổi học"], ["sao", "#/t/sao", "⭐ Sao & quà"], ["hocphi", "#/t/hoc-phi", "💰 Học phí"], ["dangky", "#/t/dang-ky", "📩 Phiếu đăng ký"], ["suaweb", "#/t/sua-web", "✏️ Sửa website"], ["account", "#/t/account", "⚙️ Tài khoản"]];
+  const nav = [["home", "#/t", "▶️ Bài đã giao"], ["quizzes", "#/t/quizzes", "📚 Kho đề"], ["baiviet", "#/t/bai-viet", "✍️ Bài viết tay"], ["khoahoc", "#/t/chuong-trinh", "🗂 Chương trình"], ["classes", "#/t/classes", "🏫 Lớp & học sinh"], ["hocsinh", "#/t/hoc-sinh", "👩‍🎓 Học sinh"], ["chamsoc", "#/t/cham-soc", "💌 Chăm sóc"], ["nhanxettuan", "#/t/nhan-xet", "📝 Nhận xét tuần"], ["buoihoc", "#/t/buoi-hoc", "📅 Buổi học"], ["sao", "#/t/sao", "⭐ Sao & quà"], ["trochoi", "#/t/tro-choi", "🎮 Trò chơi"], ["hocphi", "#/t/hoc-phi", "💰 Học phí"], ["thuchi", "#/t/thu-chi", "💵 Thu chi"], ["dangky", "#/t/dang-ky", "📩 Phiếu đăng ký"], ["suaweb", "#/t/sua-web", "✏️ Sửa website"], ["account", "#/t/account", "⚙️ Tài khoản"]];
   tbBatDau();
   return `<div class="page wide">${topbar(chuongHtml() + '<button class="btn btn-sm hide-sm" data-act="logout">Đăng xuất</button>')}
     <div class="tabs grid3">${nav.map((n) => `<a href="${n[1]}" class="${n[0] === tab ? "on" : ""}">${n[2]}</a>`).join("")}</div>
@@ -328,19 +336,27 @@ function taiTep(src) {
     document.head.appendChild(s);
   }));
 }
+// Cac trang muc 36 (bai viet tay, chuong trinh, thu chi, tro choi): chi tai tep khi mo
+function moTep(tab, tep, ham, chay) {
+  if (window[ham]) return chay();
+  const hash = location.hash;
+  app.innerHTML = S.user && S.user.role === "teacher" ? tShell(tab, spinner()) : sShell(tab, spinner());
+  ACT.retry = () => route();
+  taiTep(tep).then(() => { if (location.hash === hash) chay(); }, (e) => { const m = app.querySelector("main"); if (m) m.innerHTML = pageError(e); });
+}
 // «Luyen tap» cua HS + «Sao & qua» cua GV (muc 35)
 function moRL(chay) {
   if (window.sLuyen) return chay();
   const hash = location.hash;
   app.innerHTML = S.user && S.user.role === "teacher" ? tShell("sao", spinner()) : sShell("luyen", spinner());
-  taiTep("ren_luyen.js?v=1").then(() => { if (location.hash === hash) chay(); }, (e) => { const m = app.querySelector("main"); if (m) m.innerHTML = errBox(e); });
+  taiTep("ren_luyen.js?v=2").then(() => { if (location.hash === hash) chay(); }, (e) => { const m = app.querySelector("main"); if (m) m.innerHTML = errBox(e); });
 }
 // Trang "Cham soc" (can quan tam, tin mau, gui phu huynh, bao cao thang) nam o cham_soc.js, chi tai khi giao vien mo
 function moChamSoc(query) {
   if (window.tChamSoc) return tChamSoc(query);
   app.innerHTML = tShell("chamsoc", spinner());
   const s = document.createElement("script");
-  s.src = "cham_soc.js?v=5";
+  s.src = "cham_soc.js?v=6";
   s.onload = () => tChamSoc(query);
   s.onerror = () => { app.querySelector("main").innerHTML = errBox("Không tải được trang. Kiểm tra mạng rồi thử lại."); };
   document.head.appendChild(s);
@@ -669,7 +685,9 @@ async function sHome() {
   html += sec("Đang làm dở", groups.doing) + sec("Cần làm", groups.todo) + sec("Đã làm", groups.done) + sec("Đã hết hạn", groups.missed);
   if (!d.assignments.length) html += '<div class="empty">🎉 Hiện chưa có bài nào được giao.</div>';
   html = html + '<a class="card tap" href="#/luyen" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:linear-gradient(135deg,#fff8dd,#fff)"><span style="font-size:34px">🎯</span><span class="grow"><b>Luyện tập mỗi ngày</b><br><span class="small muted">Ôn câu sai, học từ vựng, gom sao đổi quà</span></span><b style="color:var(--pri)">➜</b></a>';
-  app.innerHTML = sShell("home", html, { right: refresh });
+  app.innerHTML = sShell("home", '<div id="bvtVao"></div>' + html, { right: refresh });
+  // Bai viet tay (muc 36): hien them sau, loi thi bo qua de khong chan danh sach bai
+  api("student_bai_viet").then(async (ds) => { if (!ds || !ds.length) return; await taiTep("bai_viet.js?v=1"); const el = document.getElementById("bvtVao"); if (el) el.innerHTML = bvtTrangChu(ds); }).catch(() => {});
 }
 
 // Link bai cua de (1 de giao nhieu lop): dua em vao dung lan giao cua lop minh; nhieu lan giao thi cho chon
@@ -1113,6 +1131,8 @@ async function sQuiz(aid) {
   let noi = null;
   try { const b = await api("student_bai_noi", { p_attempt_id: d.attempt_id }); if (b && b.ds && b.ds.length) { await taiNoiJs(); noi = b; } }
   catch (e) { /* khong tai duoc phan noi: van lam trac nghiem, nop xong lam phan noi sau */ }
+  let khoa = null;   // khoa bai khi roi trang (muc 36)
+  if (d.mode === "exam") { try { khoa = await api("student_khoa", { p_attempt_id: d.attempt_id }); } catch (e) { /* may chu chua co chuc nang */ } }
   const key = "kt_att_" + d.attempt_id;
   const local = LS.get(key);
   d.questions = thXep(d.questions);
@@ -1123,7 +1143,7 @@ async function sQuiz(aid) {
     aid, id: d.attempt_id, title: d.title, mode: d.mode, qs: d.questions, key,
     answers: Object.assign({}, d.answers || {}, useLocal ? local.answers : {}),
     leave: Math.max(d.leave_count || 0, (local && local.leave) || 0),
-    idx: Math.min((local && local.idx) || 0, d.questions.length - 1 + (noi ? noi.ds.length : 0)), noi,
+    idx: Math.min((local && local.idx) || 0, d.questions.length - 1 + (noi ? noi.ds.length : 0)), noi, khoa,
     deadline: d.deadline_at ? Date.parse(d.deadline_at) : null,
     offset: Date.parse(d.server_now) - Date.now(),
     dirty: !!useLocal, submitting: false, done: false, am_thanh: d.am_thanh || [], nkey: "kt_nghe_" + d.attempt_id, th: laTH(d.questions), c2: laC2(d.questions),
@@ -1140,7 +1160,8 @@ async function sQuiz(aid) {
       if (qz.mode === "exam") { qz.leave++; qz.dirty = true; quizLocal(qz); }
       quizSave(qz);
     } else if (qz.mode === "exam" && qz.leave > 0) {
-      toast(`Em vừa rời khỏi trang làm bài (lần ${qz.leave}). Cô sẽ thấy số lần này.`, 4000);
+      if (qz.khoa && qz.khoa.moc) quizKhoa(qz);
+      else toast(`Em vừa rời khỏi trang làm bài (lần ${qz.leave}). Cô sẽ thấy số lần này.`, 4000);
     }
   };
   const onUnload = (e) => { if (!qz.done) { quizLocal(qz); e.preventDefault(); e.returnValue = ""; } };
@@ -1225,7 +1246,29 @@ async function sQuiz(aid) {
   ACT.noop = () => {};
   ACT.askSubmit = () => quizAskSubmit(qz);
   ACT.doSubmit = () => { closeSheet(); quizSubmit(qz, false); };
+  ACT.khoaThu = (b) => busy(b, () => quizKhoa(qz, true));
   quizDraw(qz);
+  if (khoa && (khoa.khoa || (khoa.moc && qz.leave >= khoa.moc))) quizKhoa(qz);
+}
+// Roi trang du so lan -> may chu khoa bai, em cho co mo hoac nop luon phan da lam
+async function quizKhoa(qz, thuLai) {
+  const con = qz.khoa.moc - qz.leave;
+  if (!qz.khoa.khoa && con > 0) { toast(`⚠️ Em vừa rời trang (lần ${qz.leave}). Rời thêm ${con} lần nữa bài sẽ bị khoá!`, 5000); return; }
+  if (!thuLai) openSheet(`<div style="text-align:center">${spinner()}<p>Đang kiểm tra…</p></div>`, { khoa: true });
+  let loi = "";
+  try {
+    if (!qz.khoa.khoa) { const r = await api("save_progress", { p_attempt_id: qz.id, p_answers: qz.answers, p_leave_count: qz.leave }); if (r.submitted) return quizSubmit(qz, true); }
+    const k = await api("student_khoa", { p_attempt_id: qz.id });
+    if (qz.done) return;
+    if (k.da_nop) return quizSubmit(qz, true);
+    if (thuLai && k.khoa) toast("Cô chưa mở khoá. Em báo cô nhé.", 3000);
+    qz.khoa = k;
+    if (!k.khoa) { closeSheet(); toast("Bài đã mở, em làm tiếp nhé. Đừng rời trang nữa!", 4000); return; }
+  } catch (e) { loi = errBox(e); }
+  openSheet(`<div class="center"><div class="logo-emoji">🔒</div><h2>Bài đã bị khoá</h2><p>Em đã rời khỏi trang làm bài ${qz.leave} lần. Em giơ tay báo cô để cô mở khoá nhé.</p>
+    <p class="small muted">Các câu em đã làm vẫn được lưu. Đồng hồ vẫn chạy.</p>${loi}</div>
+    <button type="button" class="btn btn-primary btn-block btn-lg" data-act="khoaThu">Cô đã mở khoá, em làm tiếp</button>
+    <button type="button" class="btn btn-block" data-act="doSubmit" style="margin-top:8px">Nộp luôn phần đã làm</button>`, { khoa: true });
 }
 function quizLocal(qz) { LS.set(qz.key, { answers: qz.answers, leave: qz.leave, idx: qz.idx, chu: qz.chu, t: Date.now() }); }
 function quizRemain(qz) { return qz.deadline ? qz.deadline - (Date.now() + qz.offset) : null; }
@@ -1823,7 +1866,7 @@ function sDiemDanh() {
       th = `${y}-${pad(m)}`; ve();
     };
     ve();
-    taiTep("ren_luyen.js?v=1").then(() => { const el = document.getElementById("bvO"); if (el) bvKhoi(el, (p) => { phep = p; if (document.getElementById("ddO")) ve(); }); }).catch(() => {});
+    taiTep("ren_luyen.js?v=2").then(() => { const el = document.getElementById("bvO"); if (el) bvKhoi(el, (p) => { phep = p; if (document.getElementById("ddO")) ve(); }); }).catch(() => {});
   });
 }
 
@@ -2033,6 +2076,9 @@ async function tAssignForm(id, quizId, thoiGian) {
       </div>
       <label class="check" style="margin:4px 0 6px"><input type="checkbox" name="gttc" ${v.on_tung_cau ? "checked" : ""}> 💡 <b>Giải thích từng câu</b> <span class="small muted">— học sinh làm từng câu, chọn xong hiện ngay đúng / sai + giải thích; mỗi câu chỉ chọn 1 lần, điểm theo lựa chọn đầu. Không tick: nộp xong mới xem giải thích.</span></label>
       <label class="check" style="margin:4px 0 10px"><input type="checkbox" name="nhanh" ${v.vao_nhanh ? "checked" : ""}> ⚡ <b>Cho vào nhanh không mật khẩu</b> <span class="small muted">— học sinh chọn lớp + tên (hoặc gõ mã) là vào làm, không cần đăng nhập. Bài làm sẽ có dấu ⚡.</span></label>
+      <div class="field" id="khoaBox" style="display:none"><label class="f">🔒 Tự khoá bài khi học sinh rời trang</label><select class="input" name="khoa">
+        <option value="">Không khoá, chỉ đếm số lần</option>${[1, 2, 3, 5].map((n) => `<option value="${n}">Khoá khi rời trang ${n} lần</option>`).join("")}</select>
+        <div class="small muted">Bài bị khoá thì em phải chờ cô bấm «Mở khoá» ở trang kết quả, hoặc nộp luôn phần đã làm.</div></div>
       <div class="field"><label class="f">Xem kết quả &amp; đáp án</label><select class="input" name="show">
         ${Object.entries(SHOW_LABEL).map(([k, t]) => `<option value="${k}" ${v.show_answers === k ? "selected" : ""}>${t}</option>`).join("")}</select>
         <div class="small muted">«Sau hạn»: trước hạn em chỉ xem được các câu làm đúng (kèm giải thích), câu sai chưa lộ đáp án.</div></div>
@@ -2047,7 +2093,12 @@ async function tAssignForm(id, quizId, thoiGian) {
   ACT["ch:lamlai"] = veAtt;
   const veKcd = () => { document.getElementById("kcdBox").style.display = f.mucdat.value ? "" : "none"; };
   veKcd(); ACT["ch:mucdat"] = veKcd;
+  // Khoa khi roi trang chi dung cho bai kiem tra
+  let khoaCu = null;
+  const veKhoa = (exam) => { document.getElementById("khoaBox").style.display = exam ? "" : "none"; };
+  if (a && a.mode === "exam") api("t_ds_khoa", { p_assignment_id: id }).then((k) => { khoaCu = k.khoa_roi; if (f.isConnected) { if (khoaCu && ![...f.khoa.options].some((o) => o.value === String(khoaCu))) f.khoa.add(new Option(`Khoá khi rời trang ${khoaCu} lần`, khoaCu)); f.khoa.value = khoaCu || ""; veKhoa(true); } }).catch(() => {});
   ACT["ch:mode"] = (el) => {
+    veKhoa(el.value === "exam");
     if (el.value === "exam") { f.time.value = f.time.value === "0" ? 15 : f.time.value; f.lamlai.value = "khong"; f.show.value = "after_due"; }
     else { f.time.value = 0; f.lamlai.value = "co"; f.att.value = 0; f.show.value = "after_submit"; }
     veAtt();
@@ -2073,12 +2124,14 @@ async function tAssignForm(id, quizId, thoiGian) {
       if (id) {
         p.archived = form.arch.checked;
         await api("t_update_assignment", { p_id: id, p });
+        if (a.mode === "exam" && (Number(form.khoa.value) || null) !== khoaCu) await api("t_dat_khoa", { p_assignment_id: id, p_so: Number(form.khoa.value) || null });
         toast("Đã lưu"); go("#/t/a/" + id);
       } else {
         p.quiz_id = Number(form.quiz.value);
         p.mode = form.querySelector("input[name=mode]:checked").value;
         p.shuffle_questions = form.shq.checked; p.shuffle_options = form.sho.checked;
         const r = await api("t_create_assignment", { p });
+        if (p.mode === "exam" && form.khoa.value) { try { await api("t_dat_khoa", { p_assignment_id: r.id, p_so: Number(form.khoa.value) }); } catch (e) { toast("Đã giao bài nhưng chưa đặt được khoá: " + e.message, 5000); } }
         const qGiao = ov.quizzes.find((q) => q.id === p.quiz_id);
         LS.set("baiGiaoKhoi", qGiao && qGiao.khoi ? String(qGiao.khoi) : "0");  // ve Bai da giao thay ngay bai vua giao
         toast("Đã giao bài"); go("#/t/a/" + r.id);
@@ -2113,6 +2166,13 @@ async function tResults(id) {
     return `<a class="btn btn-sm ${noiD.cho_cham ? "btn-gold" : ""}" href="#/t/noi/${id}">🎤 Bài nói (${noiD.ds.length}): ${nop}/${R.students.length} em đã nộp${noiD.cho_cham ? ` · ${noiD.cho_cham} chờ chấm` : ""}</a>`;
   };
   api("t_bai_noi_ds", { p_assignment_id: id }).then((x) => { if (x && x.ds && x.ds.length) { noiD = x; const el = document.getElementById("noiNutGV"); if (el) el.innerHTML = noiNut(); } }, () => {});
+  // Bai dang bi khoa vi roi trang (muc 36): tu xem lai moi 15 giay
+  let khoaD = null;
+  const khoaHtml = () => (khoaD && khoaD.ds.length ? `<div class="card" style="border:2px solid var(--bad)"><b>🔒 ${khoaD.ds.length} em đang bị khoá bài</b>${khoaD.ds.map((x) => `<div class="row between" style="margin-top:8px"><span>${esc(x.ma_hs)} ${esc(x.ho_ten)} · ${esc(x.lop || "")} <span class="small muted">rời trang ${x.so_lan_roi} lần, lúc ${fmtDT(x.khoa_luc)}</span></span><button class="btn btn-sm btn-gold" data-act="moKhoa" data-id="${x.attempt_id}">🔓 Mở khoá</button></div>`).join("")}</div>`
+    : khoaD && khoaD.khoa_roi ? `<p class="small muted">🔒 Bài tự khoá khi học sinh rời trang ${khoaD.khoa_roi} lần. Hiện không có em nào bị khoá.</p>` : "");
+  const taiKhoa = () => api("t_ds_khoa", { p_assignment_id: id }).then((x) => { khoaD = x; const el = document.getElementById("khoaDs"); if (el) el.innerHTML = khoaHtml(); }, () => {});
+  if (A.mode === "exam") { taiKhoa(); const t = setInterval(() => { if (document.visibilityState === "visible" && khoaD && khoaD.khoa_roi) taiKhoa(); }, 15000); cleanup = () => { clearInterval(t); closeSheet(); }; }
+  ACT.moKhoa = (b) => busy(b, async () => { try { await api("t_mo_khoa", { p_attempt_id: Number(b.dataset.id) }); toast("Đã mở khoá. Em bấm «làm tiếp» là vào lại bài."); } catch (e) { toast(e.message, 4000); } await taiKhoa(); });
   const draw = () => {
     const list = R.students.filter((s) => !cls || (s.class_name || "—") === cls);
     const done = list.filter((s) => s.used > 0);
@@ -2158,6 +2218,7 @@ async function tResults(id) {
         ${A.show_answers !== "after_submit" ? '<button class="btn btn-sm" data-act="reveal">🔓 Mở đáp án cho HS</button>' : ""}
         <button class="btn btn-sm" data-act="xls">⬇ Xuất Excel</button>
         <button class="btn btn-sm btn-danger" data-act="del">Xoá bài giao</button></div>
+      <div id="khoaDs">${khoaHtml()}</div>
       <div class="tiles">
         <div class="tile"><b>${done.length}/${list.length}</b><span>đã nộp</span></div>
         <div class="tile"><b>${fmtScore(avg === null ? null : Math.round(avg * 100) / 100)}</b><span>điểm TB (cao nhất mỗi em)</span></div>

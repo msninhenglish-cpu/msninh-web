@@ -1,0 +1,68 @@
+/* «Thu chi & luong» (muc 36) - chi tai khoan co. Hoc phi da dong tu lay tu trang Hoc phi (theo ngay dong), khong nhap lai. */
+(function () {
+  if (!document.getElementById("tcCss")) { const s = document.createElement("style"); s.id = "tcCss"; s.textContent = `.tc-cot { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; height: 130px; } .tc-cot > div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font-size: 12px; } .tc-cap { display: flex; gap: 3px; align-items: flex-end; justify-content: center; flex: 1; } .tc-cap i { width: 40%; max-width: 26px; border-radius: 5px 5px 0 0; min-height: 2px; } .tc-t { background: #22a06b; } .tc-c { background: #e07a5f; }`; document.head.appendChild(s); }
+  const main = () => app.querySelector("main");
+  const NHOM = { chi: ["Tiền điện", "Tiền nước", "Internet, điện thoại", "Thuê mặt bằng", "In ấn, tài liệu", "Đồ dùng dạy học", "Quà học sinh", "Quảng cáo", "Sửa chữa", "Thuế, phí", "Khác"], thu: ["Bán sách", "Phí tài liệu", "Tài trợ", "Khác"] };
+  const so = (v) => Number(String(v).replace(/\D/g, "")) || 0;
+  const nay = () => { const h = new Date(); return `${h.getFullYear()}-${pad(h.getMonth() + 1)}-${pad(h.getDate())}`; };
+  const ngan = (n) => (n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString("vi-VN") + "tr" : n ? Math.round(n / 1000) + "k" : "0");
+  const NG = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
+  let th = null, tab = "so";
+  window.tThuChi = async function () {
+    app.innerHTML = tShell("thuchi", spinner());
+    ACT.retry = () => route(); cleanup = closeSheet; th = th || thangNayVN();
+    let d, l;
+    try { [d, l] = await Promise.all([api("t_so_thu_chi", { p_thang: th }), api("t_luong", { p_thang: th })]); } catch (e) { if (main()) main().innerHTML = pageError(e); return; }
+    if (!location.hash.startsWith("#/t/thu-chi")) return;
+    const cong = (x) => d.rows.filter((r) => r.loai === x).reduce((a, r) => a + r.so_tien, 0), thu = d.hoc_phi.so_tien + cong("thu"), chi = cong("chi"), no = l.reduce((a, g) => a + Math.max(0, g.phai_tra - g.da_tra), 0);
+    const nhom = Object.entries(d.rows.filter((r) => r.loai === "chi").reduce((a, r) => { a[r.nhom] = (a[r.nhom] || 0) + r.so_tien; return a; }, {})).sort((a, b) => b[1] - a[1]);
+    const cao = Math.max(1, ...d.cac_thang.flatMap((m) => [m.thu, m.chi]));
+    main().innerHTML = `<div class="row between"><h1 style="margin:0">💵 Thu chi & lương</h1><input class="input" type="month" value="${th}" data-ch="tcTh" style="width:auto" aria-label="Tháng"></div>
+      <p class="small muted">Chỉ tài khoản của cô xem được. Trang này chỉ ghi sổ, không chuyển tiền.</p>
+      <div class="tiles"><div class="tile"><b class="up">${tien(thu)}</b><span>đã thu</span></div><div class="tile"><b class="down">${tien(chi)}</b><span>đã chi</span></div><div class="tile"><b>${tien(thu - chi)}</b><span>còn lại</span></div><div class="tile"><b>${tien(no)}</b><span>lương chưa trả</span></div></div>
+      <div class="seg" style="margin-bottom:12px"><button type="button" class="seg-b ${tab === "so" ? "on" : ""}" data-act="tcTab" data-k="so">📒 Sổ thu chi</button><button type="button" class="seg-b ${tab === "luong" ? "on" : ""}" data-act="tcTab" data-k="luong">👩‍🏫 Giáo viên & lương</button></div><div id="tcNoi"></div>`;
+    const noi = document.getElementById("tcNoi");
+    if (tab === "so") {
+      noi.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn btn-gold" data-act="tcThem" data-l="thu">＋ Khoản thu</button><button class="btn btn-danger" data-act="tcThem" data-l="chi">＋ Khoản chi</button><button class="btn btn-sm" data-act="tcXls">⬇ Xuất Excel</button></div>
+        <div class="card"><b>6 tháng gần đây</b> <span class="small muted"><span style="color:#22a06b">■</span> thu <span style="color:#e07a5f">■</span> chi</span><div class="tc-cot">${d.cac_thang.map((m) => `<div><div class="tc-cap"><i class="tc-t" style="height:${m.thu / cao * 100}%" title="Thu ${tien(m.thu)}"></i><i class="tc-c" style="height:${m.chi / cao * 100}%" title="Chi ${tien(m.chi)}"></i></div><b>T${Number(m.thang.slice(5))}</b><span class="muted">${ngan(m.thu - m.chi)}</span></div>`).join("")}</div></div>
+        ${nhom.length ? `<div class="card"><b>Chi theo nhóm</b>${nhom.map(([n, t]) => `<div class="row between small" style="margin-top:6px"><span>${esc(n)}</span><b>${tien(t)}</b></div><div class="bar"><i style="width:${Math.round(t / chi * 100)}%"></i></div>`).join("")}</div>` : ""}
+        ${d.hoc_phi_khong_ngay.so_em ? `<div class="alert alert-warn">Có ${d.hoc_phi_khong_ngay.so_em} em đã đóng học phí tháng này (${tien(d.hoc_phi_khong_ngay.so_tien)}) nhưng chưa ghi ngày đóng, nên chưa được cộng vào phần thu.</div>` : ""}
+        <div class="table-wrap"><table class="t"><thead><tr><th>Ngày</th><th>Khoản</th><th>Số tiền</th><th></th></tr></thead><tbody><tr><td>Cả tháng</td><td class="wrap"><b>Học phí</b> <span class="small muted">${d.hoc_phi.so_em} lượt đóng, tự lấy từ trang Học phí</span></td><td><b style="color:var(--ok)">+${tien(d.hoc_phi.so_tien)}</b></td><td></td></tr>
+        ${d.rows.map((r) => `<tr><td>${NG(r.ngay)}</td><td class="wrap"><b>${esc(r.nhom)}</b><br><span class="small muted">${esc(r.noi_dung)}${r.cach === "chuyen_khoan" ? " · chuyển khoản" : ""}</span></td><td><b style="color:var(--${r.loai === "thu" ? "ok" : "bad"})">${r.loai === "thu" ? "+" : "−"}${tien(r.so_tien)}</b></td><td><div class="row" style="flex-wrap:nowrap">${r.gv ? "" : `<button class="btn btn-sm btn-ghost" data-act="tcSua" data-id="${r.id}" aria-label="Sửa">✏️</button>`}<button class="btn btn-sm btn-ghost" data-act="tcHuy" data-id="${r.id}" aria-label="Huỷ khoản">✕</button></div></td></tr>`).join("")}</tbody></table></div>`;
+    } else {
+      noi.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn btn-primary" data-act="tcGv">＋ Giáo viên / trợ giảng</button></div>
+        ${l.map((g) => { const con = g.phai_tra - g.da_tra, b = g.cong.reduce((a, c) => a + Number(c.so_buoi), 0); return `<div class="card" ${g.nghi ? 'style="opacity:.6"' : ""}><div class="row between"><b style="font-size:18px">${esc(g.ten)}</b><button class="btn btn-sm btn-ghost" data-act="tcGv" data-id="${g.id}">✏️ Sửa</button></div>
+          <div class="small muted">${tien(g.don_gia)} / buổi${g.luong_cung ? " · lương cứng " + tien(g.luong_cung) : ""}</div>
+          <div class="row between" style="margin:8px 0"><span>${b.toLocaleString("vi-VN")} buổi · lương <b>${tien(g.phai_tra)}</b></span>${g.phai_tra <= 0 ? "" : con > 0 ? `<span class="badge gold">Còn ${tien(con)}</span>` : '<span class="badge hw">Đã trả đủ</span>'}</div>
+          ${g.cong.length ? `<details><summary class="small">Xem ${g.cong.length} dòng chấm công</summary>${g.cong.map((c) => `<div class="row between small" style="border-top:1px solid var(--line);padding:5px 0"><span>${NG(c.ngay)} · ${esc(c.lop || "—")} · ${Number(c.so_buoi).toLocaleString("vi-VN")} buổi × ${tien(c.don_gia)}${c.ghi_chu ? " · " + esc(c.ghi_chu) : ""}</span><button class="btn btn-sm btn-ghost" data-act="tcXoaCong" data-id="${c.id}" aria-label="Xoá dòng">✕</button></div>`).join("")}</details>` : ""}
+          <div class="row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="tcCong" data-id="${g.id}">＋ Chấm công</button>${con > 0 ? `<button class="btn btn-sm btn-gold" data-act="tcTra" data-id="${g.id}">Ghi đã trả ${tien(con)}</button>` : ""}</div></div>`; }).join("") || '<div class="empty">Chưa có giáo viên nào.</div>'}`;
+    }
+    ACT["ch:tcTh"] = (el) => { if (el.value) { th = el.value; route(); } }; ACT.tcTab = (b) => { tab = b.dataset.k; route(); };
+    const gui = (f, chay) => busy(f.querySelector("button.btn-primary"), async () => { try { await chay(); closeSheet(); toast("Đã lưu"); route(); } catch (e) { document.getElementById("tcE").innerHTML = errBox(e); } });
+    const tienO = (ten, v, nhan) => `<div class="field"><label class="f">${nhan}</label><input class="input" name="${ten}" inputmode="numeric" data-in="tcSo" value="${v ? Number(v).toLocaleString("vi-VN") : ""}" placeholder="0"></div>`;
+    ACT["in:tcSo"] = (el) => { const n = so(el.value); el.value = n ? n.toLocaleString("vi-VN") : ""; };
+    const ngayMac = th === thangNayVN() ? nay() : th + "-01";
+    const formKhoan = (loai, r) => {
+      openSheet(`<h2 style="margin-top:0">${r ? "Sửa khoản" : loai === "thu" ? "Thêm khoản thu" : "Thêm khoản chi"}</h2><form data-submit="tcLuu"><div id="tcE"></div>${tienO("st", r && r.so_tien, "Số tiền (đồng)")}
+        <div class="grid2"><div class="field"><label class="f">Ngày</label><input class="input" type="date" name="ngay" value="${r ? r.ngay : ngayMac}" required></div><div class="field"><label class="f">Nhóm</label><input class="input" name="nhom" list="tcNh" value="${esc(r ? r.nhom : "")}" placeholder="Chọn hoặc gõ"><datalist id="tcNh">${NHOM[loai].map((n) => `<option value="${n}">`).join("")}</datalist></div></div>
+        <div class="field"><label class="f">Nội dung</label><input class="input" name="nd" maxlength="500" value="${esc(r ? r.noi_dung : "")}"></div><div class="field"><label class="f">Hình thức</label><select class="input" name="cach"><option value="tien_mat">Tiền mặt</option><option value="chuyen_khoan" ${r && r.cach === "chuyen_khoan" ? "selected" : ""}>Chuyển khoản</option></select></div><button class="btn btn-primary btn-block btn-lg">Lưu</button></form>`);
+      ACT.tcLuu = (f) => gui(f, () => api("t_thu_chi_luu", { p: { id: r ? r.id : null, loai, ngay: f.ngay.value, nhom: f.nhom.value, so_tien: String(so(f.st.value)), noi_dung: f.nd.value, cach: f.cach.value } }));
+    };
+    ACT.tcThem = (b) => formKhoan(b.dataset.l); ACT.tcSua = (b) => { const r = d.rows.find((x) => x.id === Number(b.dataset.id)); formKhoan(r.loai, r); };
+    ACT.tcHuy = async (b) => { if (!confirm("Huỷ khoản này khỏi sổ?")) return; try { await api("t_thu_chi_huy", { p_id: Number(b.dataset.id) }); route(); } catch (e) { toast(e.message, 4000); } };
+    ACT.tcGv = (b) => {
+      const g = l.find((x) => x.id === Number(b.dataset.id));
+      openSheet(`<h2 style="margin-top:0">${g ? "Sửa" : "Thêm"} giáo viên</h2><form data-submit="tcLuu"><div id="tcE"></div><div class="grid2"><div class="field"><label class="f">Họ tên</label><input class="input" name="ten" required maxlength="100" value="${esc(g ? g.ten : "")}"></div><div class="field"><label class="f">Số điện thoại</label><input class="input" name="sdt" maxlength="20" value="${esc(g ? g.sdt : "")}"></div>${tienO("dg", g && g.don_gia, "Tiền mỗi buổi")}${tienO("lc", g && g.luong_cung, "Lương cứng mỗi tháng (nếu có)")}</div>
+        ${g ? `<label class="check"><input type="checkbox" name="nghi" ${g.nghi ? "checked" : ""}> Đã nghỉ dạy</label>` : ""}<p class="small muted">Đổi tiền mỗi buổi chỉ áp dụng cho các buổi chấm công sau này.</p><button class="btn btn-primary btn-block btn-lg">Lưu</button></form>`);
+      ACT.tcLuu = (f) => gui(f, () => api("t_giao_vien_luu", { p: { id: g ? g.id : null, ten: f.ten.value, sdt: f.sdt.value, don_gia: String(so(f.dg.value)), luong_cung: String(so(f.lc.value)), nghi: g ? f.nghi.checked : false, ghi_chu: g ? g.ghi_chu : "" } }));
+    };
+    ACT.tcCong = (b) => {
+      const g = l.find((x) => x.id === Number(b.dataset.id));
+      openSheet(`<h2 style="margin-top:0">Chấm công · ${esc(g.ten)}</h2><form data-submit="tcLuu"><div id="tcE"></div><div class="grid2"><div class="field"><label class="f">Ngày dạy</label><input class="input" type="date" name="ngay" value="${ngayMac}" required></div><div class="field"><label class="f">Số buổi</label><input class="input" type="number" name="sb" value="1" min="0.5" max="10" step="0.5" required></div></div><div class="field"><label class="f">Lớp</label><input class="input" name="lop" maxlength="60"></div><div class="field"><label class="f">Ghi chú</label><input class="input" name="gc" maxlength="200"></div><button class="btn btn-primary btn-block btn-lg">Lưu</button></form>`);
+      ACT.tcLuu = (f) => gui(f, () => api("t_cham_cong", { p: { gv_id: g.id, ngay: f.ngay.value, so_buoi: f.sb.value, lop: f.lop.value, ghi_chu: f.gc.value } }));
+    };
+    ACT.tcXoaCong = async (b) => { if (!confirm("Xoá dòng chấm công này?")) return; try { await api("t_cham_cong", { p: { xoa: Number(b.dataset.id) } }); route(); } catch (e) { toast(e.message, 4000); } };
+    ACT.tcTra = async (b) => { const g = l.find((x) => x.id === Number(b.dataset.id)); if (!confirm(`Ghi vào sổ: đã trả ${tien(g.phai_tra - g.da_tra)} lương ${thangVN(th).toLowerCase()} cho ${g.ten}?\n(Chỉ ghi sổ, không chuyển tiền.)`)) return; try { await api("t_tra_luong", { p: { gv_id: g.id, thang: th } }); toast("Đã ghi vào sổ chi"); route(); } catch (e) { toast(e.message, 4000); } };
+    ACT.tcXls = async () => { try { await taiXlsxMini(); const rows = [["Ngày", "Loại", "Nhóm", "Nội dung", "Hình thức", "Số tiền"], ["Cả tháng", "Thu", "Học phí", d.hoc_phi.so_em + " lượt đóng", "", d.hoc_phi.so_tien], ...d.rows.map((r) => [r.ngay, r.loai === "thu" ? "Thu" : "Chi", r.nhom, r.noi_dung, r.cach === "tien_mat" ? "Tiền mặt" : "Chuyển khoản", r.so_tien]), [], ["", "", "", "", "Tổng thu", thu], ["", "", "", "", "Tổng chi", chi], ["", "", "", "", "Còn lại", thu - chi]]; const a = document.createElement("a"); a.href = URL.createObjectURL(xlsxMini.taoXlsx(rows, "Thu chi")); a.download = `thu_chi_${th}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { toast(e.message, 4000); } };
+  };
+})();
