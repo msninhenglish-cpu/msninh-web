@@ -1,0 +1,17 @@
+{
+  "name": "Ôn thi vào 10 · Anh ngữ Ms.Ninh",
+  "short_name": "Ôn vào 10",
+  "id": "/on10/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "vi",
+  "background_color": "#f4f6fd",
+  "theme_color": "#3451d1",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
