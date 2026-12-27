@@ -189,12 +189,12 @@ const SONGNGU=(t=>{const f=s=>s.trim().split(/\n(?==)/).map(b=>{const [d,...tr]=
 🐶 🚌|The dog gets on the bus.|Chó lên xe buýt.
 🐘 🚌|Oh no! The elephant is too big!|Ôi không! Voi to quá!
 🐘 😂|The elephant walks, and we wave.|Voi đi bộ, và chúng mình vẫy tay.
-=sn_birthday|Sinh nhật của Nai|What do they eat?|🎂 🍕 🥕
-N 🎈|Today is my birthday.|Hôm nay là sinh nhật mình.
-H 🎁|My sister gives me a present.|Chị tặng mình một món quà.
+=sn_birthday|Sinh nhật của Bắp|What do they eat?|🎂 🍕 🥕
+H 🎈|Today is my birthday.|Hôm nay là sinh nhật mình.
+🐰 🎁|My friend gives me a present.|Bạn tặng mình một món quà.
 🎂 🕯️|We have a big cake.|Mình có một chiếc bánh to.
-N 🌬️|One, two, three. Blow!|Một, hai, ba. Thổi nào!
-H N 🎉|Happy birthday to you!|Chúc mừng sinh nhật!
+H 🌬️|One, two, three. Blow!|Một, hai, ba. Thổi nào!
+H 🐰 🎉|Happy birthday to you!|Chúc mừng sinh nhật!
 =sn_duck|Vịt con khác lạ|What does he become?|🦢 🐔 🦆
 🦆 🥚|Mother duck has five eggs.|Vịt mẹ có năm quả trứng.
 🐥 🐥|One duckling is big and grey.|Một chú vịt con to và xám.
